@@ -56,8 +56,10 @@ export const returnUrl = () => location.origin + location.pathname;
 // ---------- Accounts ----------
 // Bot check: a one-time token from the Turnstile widget, sent with sign-up, sign-in and reset requests.
 const captcha = token => token ? { gotrue_meta_security: { captcha_token: token } } : {};
-export async function signUp(email, password, locale, bot) {
-  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, password, data: { locale }, ...captcha(bot) } });
+// `extra` goes into the account's sign-up metadata: an invitation link's token travels this way, so it survives
+// confirming the email on another device (the database keeps only its hash and removes the token).
+export async function signUp(email, password, locale, bot, extra = {}) {
+  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, password, data: { locale, ...extra }, ...captcha(bot) } });
   // With email confirmation on (required), no session comes back until the address is verified.
   if (r?.access_token) store(fromToken(r));
   return { needsVerification: !r?.access_token };
