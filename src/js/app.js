@@ -256,12 +256,16 @@ function renderAuth() {
     if (b.dataset.go === 'birth') { V.auth = 'up'; return renderOnboarding(); }
     V.auth = b.dataset.go; renderAuth();
   }));
+  if ($('#resend')) $('#resend').insertAdjacentHTML('beforebegin', '<div class="botcheck" id="rbot"></div>');
+  const rbot = $('#resend') ? api.botCheck($('#rbot'), S.lang) : null;
   $('#resend')?.addEventListener('click', async e => {
     e.target.disabled = true;
-    try { await api.resendVerification(S.email); toast(L.resent); } catch (err) { showErr('#aErr', err); }
+    try { await api.resendVerification(S.email, rbot ? await rbot.get() : undefined); toast(L.resent); } catch (err) { showErr('#aErr', err); rbot?.reset(); }
     setTimeout(() => { e.target.disabled = false; }, 30e3);
   });
   const form = $('#af'); if (!form) return;
+  form.querySelector('.btn.primary').insertAdjacentHTML('beforebegin', '<div class="botcheck" id="bot"></div>');
+  const bot = m === 'newpw' ? null : api.botCheck($('#bot'), S.lang);
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const email = $('#a-email')?.value.trim().toLowerCase(), pw = $('#a-pw')?.value || '';
@@ -271,17 +275,18 @@ function renderAuth() {
     const btn = form.querySelector('.btn.primary'); btn.disabled = true;
     try {
       if (email) { S.email = email; save(); }
+      const tok = bot ? await bot.get() : undefined;
       if (m === 'up') {
-        const r = await api.signUp(email, pw, LOCALE_OUT[S.lang]);
+        const r = await api.signUp(email, pw, LOCALE_OUT[S.lang], tok);
         if (r.needsVerification) { V.auth = 'check'; return renderAuth(); }
         return enter();
       }
-      if (m === 'in') { await api.signIn(email, pw); return enter(); }
-      if (m === 'reset') { await api.requestReset(email); toast(L.resetSent); V.auth = 'in'; return renderAuth(); }
+      if (m === 'in') { await api.signIn(email, pw, tok); return enter(); }
+      if (m === 'reset') { await api.requestReset(email, tok); toast(L.resetSent); V.auth = 'in'; return renderAuth(); }
       if (m === 'newpw') { await api.setPassword(pw); toast(L.pwSaved); return enter(); }
     } catch (err) {
       console.warn(err.code || err.message);
-      btn.disabled = false;
+      btn.disabled = false; bot?.reset();
       if (errKey(err) === 'email_not_confirmed') { V.auth = 'check'; renderAuth(); return showErr('#aErr', err); }
       showErr('#aErr', err);
     }

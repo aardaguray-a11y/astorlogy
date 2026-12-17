@@ -22,7 +22,8 @@ export const ACC = {
       rate: 'Too many attempts. Wait a few minutes and try again.',
       network: 'No connection. Check your internet and try again.',
       generic: 'Something went wrong. Please try again.',
-      badEmail: 'Enter a valid email address.', shortPw: 'Use at least 10 characters.'
+      badEmail: 'Enter a valid email address.', shortPw: 'Use at least 10 characters.',
+      captcha_failed: 'We couldn’t confirm you’re a person. Please try again.'
     },
     loading: 'Reading your sky…', loadFail: 'Your reading couldn’t load.', retry: 'Try again', saving: 'Saving your birth details…',
     unavailable: 'This reading isn’t available right now.',
@@ -58,7 +59,8 @@ export const ACC = {
       rate: 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
       network: 'Sin conexión. Revisa tu internet y vuelve a probar.',
       generic: 'Algo ha fallado. Vuelve a intentarlo.',
-      badEmail: 'Escribe un correo válido.', shortPw: 'Usa al menos 10 caracteres.'
+      badEmail: 'Escribe un correo válido.', shortPw: 'Usa al menos 10 caracteres.',
+      captcha_failed: 'No hemos podido comprobar que eres una persona. Vuelve a intentarlo.'
     },
     loading: 'Leyendo tu cielo…', loadFail: 'No se ha podido cargar tu lectura.', retry: 'Reintentar', saving: 'Guardando tus datos de nacimiento…',
     unavailable: 'Esta lectura no está disponible ahora mismo.',
@@ -79,6 +81,7 @@ export function errKey(e) {
   const c = e?.code || '';
   if (e?.status === 0 || c === 'network') return 'network';
   if (e?.status === 429 || /rate_limit/.test(c)) return 'rate';
+  if (/captcha/.test(c)) return 'captcha_failed';
   if (['invalid_credentials', 'email_not_confirmed', 'weak_password', 'user_already_exists', 'email_exists'].includes(c)) return c === 'email_exists' ? 'user_already_exists' : c;
   if (c === 'invalid_grant' || /invalid login/i.test(e?.message || '')) return 'invalid_credentials';
   return 'generic';

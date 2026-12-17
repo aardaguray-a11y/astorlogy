@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src blob:; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Astrology app</title>
 <meta name="claude:search" content="An early version of a premium astrology app with a daily reading, an interactive natal chart wheel, compatibility between two charts, and a live view of the sky. Planet positions are calculated in the browser; readings are written on the server for signed-in accounts. Light, editorial, museum-catalogue design with NASA planet photography in English and Spanish, built for phones and desktop.">
@@ -517,6 +517,8 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 @media (prefers-reduced-motion: reduce) { .pendingv[aria-busy="true"] .lede { animation: none; } }
 .account .btn { justify-self: start; }
 .account .link.danger { justify-self: start; margin-top: 4px; }
+.botcheck:empty { display: none; }
+.botcheck { display: flex; justify-content: center; }
 
 </style>
 </head>
@@ -1286,7 +1288,8 @@ const ACC = {
       rate: 'Too many attempts. Wait a few minutes and try again.',
       network: 'No connection. Check your internet and try again.',
       generic: 'Something went wrong. Please try again.',
-      badEmail: 'Enter a valid email address.', shortPw: 'Use at least 10 characters.'
+      badEmail: 'Enter a valid email address.', shortPw: 'Use at least 10 characters.',
+      captcha_failed: 'We couldn’t confirm you’re a person. Please try again.'
     },
     loading: 'Reading your sky…', loadFail: 'Your reading couldn’t load.', retry: 'Try again', saving: 'Saving your birth details…',
     unavailable: 'This reading isn’t available right now.',
@@ -1322,7 +1325,8 @@ const ACC = {
       rate: 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
       network: 'Sin conexión. Revisa tu internet y vuelve a probar.',
       generic: 'Algo ha fallado. Vuelve a intentarlo.',
-      badEmail: 'Escribe un correo válido.', shortPw: 'Usa al menos 10 caracteres.'
+      badEmail: 'Escribe un correo válido.', shortPw: 'Usa al menos 10 caracteres.',
+      captcha_failed: 'No hemos podido comprobar que eres una persona. Vuelve a intentarlo.'
     },
     loading: 'Leyendo tu cielo…', loadFail: 'No se ha podido cargar tu lectura.', retry: 'Reintentar', saving: 'Guardando tus datos de nacimiento…',
     unavailable: 'Esta lectura no está disponible ahora mismo.',
@@ -1343,6 +1347,7 @@ function errKey(e) {
   const c = e?.code || '';
   if (e?.status === 0 || c === 'network') return 'network';
   if (e?.status === 429 || /rate_limit/.test(c)) return 'rate';
+  if (/captcha/.test(c)) return 'captcha_failed';
   if (['invalid_credentials', 'email_not_confirmed', 'weak_password', 'user_already_exists', 'email_exists'].includes(c)) return c === 'email_exists' ? 'user_already_exists' : c;
   if (c === 'invalid_grant' || /invalid login/i.test(e?.message || '')) return 'invalid_credentials';
   return 'generic';
@@ -2762,7 +2767,9 @@ __m["api"] = (function () {
 // Only the public project address and publishable key live here; both are meant to be public.
 const API_CONFIG = {
   url: 'https://xpbrwkchvbenwryoqcnz.supabase.co',
-  key: 'sb_publishable_4jhVUP88JCuXIyiOYXh24g_Pu-PYr45'
+  key: 'sb_publishable_4jhVUP88JCuXIyiOYXh24g_Pu-PYr45',
+  // Cloudflare Turnstile site key (public). Empty = bot check off. Must match Supabase Auth's captcha setting.
+  turnstile: ''
 };
 
 const SKEY = 'astorlogy-session';
@@ -2809,17 +2816,44 @@ async function call(path, { method = 'POST', body, token, headers = {} } = {}) {
 const returnUrl = () => location.origin + location.pathname;
 
 // ---------- Accounts ----------
-async function signUp(email, password, locale) {
-  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, password, data: { locale } } });
+// Bot check: a one-time token from the Turnstile widget, sent with sign-up, sign-in and reset requests.
+const captcha = token => token ? { gotrue_meta_security: { captcha_token: token } } : {};
+async function signUp(email, password, locale, bot) {
+  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, password, data: { locale }, ...captcha(bot) } });
   // With email confirmation on (required), no session comes back until the address is verified.
   if (r?.access_token) store(fromToken(r));
   return { needsVerification: !r?.access_token };
 }
-async function signIn(email, password) {
-  store(fromToken(await call('/auth/v1/token?grant_type=password', { body: { email, password } })));
+async function signIn(email, password, bot) {
+  store(fromToken(await call('/auth/v1/token?grant_type=password', { body: { email, password, ...captcha(bot) } })));
 }
-const resendVerification = email => call(`/auth/v1/resend?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { type: 'signup', email } });
-const requestReset = email => call(`/auth/v1/recover?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email } });
+const resendVerification = (email, bot) => call(`/auth/v1/resend?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { type: 'signup', email, ...captcha(bot) } });
+const requestReset = (email, bot) => call(`/auth/v1/recover?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, ...captcha(bot) } });
+
+// Loads Cloudflare Turnstile only when a site key is configured, and only on account screens.
+let tsLib = null;
+function botCheck(box, lang) {
+  if (!API_CONFIG.turnstile || !box) return null;
+  if (!tsLib) tsLib = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = () => ok(window.turnstile); s.onerror = () => { tsLib = null; no(new Error('turnstile')); };
+    document.head.appendChild(s);
+  });
+  let id = null, token = '', waiters = [];
+  tsLib.then(ts => {
+    id = ts.render(box, {
+      sitekey: API_CONFIG.turnstile, language: lang === 'es' ? 'es' : 'en', appearance: 'interaction-only', theme: 'light',
+      callback: t => { token = t; waiters.splice(0).forEach(f => f(t)); },
+      'expired-callback': () => { token = ''; }
+    });
+  }).catch(() => { });
+  return {
+    // A fresh token (each one works once). Waits up to 20 s for the check to finish.
+    get: () => token ? Promise.resolve(token) : new Promise((ok, no) => { waiters.push(ok); setTimeout(() => no(new ApiError(0, 'captcha_failed')), 20e3); }),
+    reset: () => { token = ''; if (id != null) window.turnstile?.reset(id); }
+  };
+}
 async function setPassword(password) {
   await call('/auth/v1/user', { method: 'PUT', body: { password }, token: await token() });
 }
@@ -2871,7 +2905,7 @@ async function engine(body) {
   return call('/functions/v1/engine', { body, token: await token() });
 }
 
-return { signUp, signIn, setPassword, signOut, takeRedirect, token, loadUser, rest, engine, API_CONFIG, ApiError, session, signedIn, returnUrl, resendVerification, requestReset, dropSession, rpc };
+return { signUp, signIn, botCheck, setPassword, signOut, takeRedirect, token, loadUser, rest, engine, API_CONFIG, ApiError, session, signedIn, returnUrl, resendVerification, requestReset, dropSession, rpc };
 })();
 // ===== app.js =====
 __m["app"] = (function () {
@@ -3133,12 +3167,16 @@ function renderAuth() {
     if (b.dataset.go === 'birth') { V.auth = 'up'; return renderOnboarding(); }
     V.auth = b.dataset.go; renderAuth();
   }));
+  if ($('#resend')) $('#resend').insertAdjacentHTML('beforebegin', '<div class="botcheck" id="rbot"></div>');
+  const rbot = $('#resend') ? api.botCheck($('#rbot'), S.lang) : null;
   $('#resend')?.addEventListener('click', async e => {
     e.target.disabled = true;
-    try { await api.resendVerification(S.email); toast(L.resent); } catch (err) { showErr('#aErr', err); }
+    try { await api.resendVerification(S.email, rbot ? await rbot.get() : undefined); toast(L.resent); } catch (err) { showErr('#aErr', err); rbot?.reset(); }
     setTimeout(() => { e.target.disabled = false; }, 30e3);
   });
   const form = $('#af'); if (!form) return;
+  form.querySelector('.btn.primary').insertAdjacentHTML('beforebegin', '<div class="botcheck" id="bot"></div>');
+  const bot = m === 'newpw' ? null : api.botCheck($('#bot'), S.lang);
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const email = $('#a-email')?.value.trim().toLowerCase(), pw = $('#a-pw')?.value || '';
@@ -3148,17 +3186,18 @@ function renderAuth() {
     const btn = form.querySelector('.btn.primary'); btn.disabled = true;
     try {
       if (email) { S.email = email; save(); }
+      const tok = bot ? await bot.get() : undefined;
       if (m === 'up') {
-        const r = await api.signUp(email, pw, LOCALE_OUT[S.lang]);
+        const r = await api.signUp(email, pw, LOCALE_OUT[S.lang], tok);
         if (r.needsVerification) { V.auth = 'check'; return renderAuth(); }
         return enter();
       }
-      if (m === 'in') { await api.signIn(email, pw); return enter(); }
-      if (m === 'reset') { await api.requestReset(email); toast(L.resetSent); V.auth = 'in'; return renderAuth(); }
+      if (m === 'in') { await api.signIn(email, pw, tok); return enter(); }
+      if (m === 'reset') { await api.requestReset(email, tok); toast(L.resetSent); V.auth = 'in'; return renderAuth(); }
       if (m === 'newpw') { await api.setPassword(pw); toast(L.pwSaved); return enter(); }
     } catch (err) {
       console.warn(err.code || err.message);
-      btn.disabled = false;
+      btn.disabled = false; bot?.reset();
       if (errKey(err) === 'email_not_confirmed') { V.auth = 'check'; renderAuth(); return showErr('#aErr', err); }
       showErr('#aErr', err);
     }

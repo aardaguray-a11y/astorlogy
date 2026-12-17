@@ -500,3 +500,5 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 @media (prefers-reduced-motion: reduce) { .pendingv[aria-busy="true"] .lede { animation: none; } }
 .account .btn { justify-self: start; }
 .account .link.danger { justify-self: start; margin-top: 4px; }
+.botcheck:empty { display: none; }
+.botcheck { display: flex; justify-content: center; }
