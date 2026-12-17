@@ -2598,11 +2598,7 @@ function shareRing(lon, label) {
     const [x1, y1] = P(d, R2), [x2, y2] = P(d, R2 - l);
     s.push(`<line class="r-tick${d % 30 ? '' : ' major'}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`);
   }
-  // The marker's own sign is named by the position label, so its ring glyph (which would sit under the label) is left out.
-  SIGN_GLYPH.forEach((g, i) => {
-    if (i === Math.floor((((lon % 360) + 360) % 360) / 30)) return;
-    const [x, y] = P(i * 30 + 15, R2 + 8); s.push(`<text class="r-sign" x="${x}" y="${y}">${g}${VS}</text>`);
-  });
+  SIGN_GLYPH.forEach((g, i) => { const [x, y] = P(i * 30 + 15, R2 + 8); s.push(`<text class="r-sign" x="${x}" y="${y}">${g}${VS}</text>`); });
   const [ax, ay] = P(lon, R1 - 3), [bx, by] = P(lon, R2 + 4), [dx, dy] = P(lon, R2);
   s.push(`<line class="r-mark" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}"/><circle class="r-dot" cx="${dx}" cy="${dy}" r="2.4"/>`);
   const [tx, ty] = P(lon, R2 + 20);
