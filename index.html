@@ -553,6 +553,58 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .youb3 .b3 { text-decoration: none; color: inherit; }
 .youb3 .b3g { font-size: 22px; height: 32px; line-height: 32px; }
 
+/* ---------- Friends ---------- */
+.tab { position: relative; }
+.tab .dot { position: absolute; top: 6px; left: calc(50% + 7px); width: 7px; height: 7px; border-radius: 50%; background: var(--clay); box-shadow: 0 0 0 2px var(--paper); }
+.rail .tab .dot { position: static; margin-left: auto; box-shadow: none; }
+.person.fchip { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 14px 8px 8px; }
+.person .pn { display: grid; gap: 1px; color: var(--ink); font-size: inherit; }
+.person .pn span { font-size: 12px; color: var(--muted); }
+.freqs { margin-bottom: 18px; }
+.freq { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 0; }
+.freq + .freq { border-top: 1px solid var(--line); }
+.freq .fwho { display: grid; gap: 2px; min-width: 0; }
+.freq .fwho b { font-weight: 500; overflow-wrap: anywhere; }
+.freq .fwho span { overflow-wrap: anywhere; }
+.freq .factions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (min-width: 640px) { .freq { grid-template-columns: auto minmax(0, 1fr) auto; } .freq .factions { grid-column: auto; justify-content: flex-end; } }
+.fadd h2 { margin: 4px 0 2px; }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-top: 14px; }
+.at { position: relative; display: block; }
+.at i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--faint); font-size: 16px; pointer-events: none; }
+.fld .at input { padding-left: 30px; }
+#fres:empty { display: none; }
+#fres { margin-top: 10px; }
+.linkbox { display: grid; gap: 8px; }
+.linkbox input { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 4px; background: var(--porcelain); box-shadow: 0 0 0 1px var(--line2) inset; font: 13px/1.3 var(--mono, ui-monospace, monospace); color: var(--muted); }
+.linkbox .actions { margin: 0; }
+.factive { margin-top: 8px; }
+.factive .link { min-height: 0; padding: 0; }
+.fhead { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
+.fhead h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 24px; }
+.fhead .handle, .invwho .handle { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.fsigns .b3 { cursor: default; }
+.fhidden { margin: -6px 0 18px; }
+.ftransits { list-style: none; padding: 0; margin: 12px 0 4px; }
+.ftransits li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+.ftransits li + li { border-top: 1px solid var(--line); }
+.ftransits time { font: 12.5px/1.6 var(--mono, ui-monospace, monospace); color: var(--muted); }
+.ftransits .ftt { margin: 0 0 2px; }
+.ftransits .rg { color: var(--sage-ink); }
+.ftransits .rg.strain { color: var(--clay); }
+.fmanage { display: grid; gap: 10px; justify-items: start; margin-top: 8px; }
+.invcard { text-align: center; display: grid; gap: 10px; justify-items: center; }
+.invcard .lede { margin: 8px auto; }
+.invwho { display: flex; align-items: center; gap: 14px; text-align: left; }
+.invwho h2 { margin: 0; font-family: var(--serif); font-weight: 400; }
+.invnote { max-width: 42ch; margin: -14px auto 22px; }
+.reasons { display: grid; gap: 6px; margin: 10px 0 14px; }
+.reasons .sys { padding: 10px 12px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.check input { width: 20px; height: 20px; accent-color: var(--ink); }
+#repf textarea { width: 100%; padding: 10px 14px; border-radius: 4px; border: 0; background: var(--porcelain); box-shadow: 0 0 0 1px var(--line2) inset; font: inherit; font-size: 16px; resize: vertical; }
+.blklist .freq { padding: 6px 0; }
+
 </style>
 </head>
 <body>
@@ -1313,7 +1365,7 @@ const ACC = {
     personal: 'Personal information', birthChart: 'Birth chart', preferences: 'Preferences', privacy: 'Privacy',
     emailLabel: 'Email', emailNote: 'Your email is never shown to anyone.', savePersonal: 'Save', saveBirth: 'Save and recalculate',
     profileVis: 'Profile', chartVis: 'Chart', visPrivate: 'Private', visPublic: 'Public',
-    privacyNote: 'Everything is private by default. Social features are not open yet. When they are, a public profile shows only your name, username and picture, and a public chart only your signs. Never your email, phone or birth details.',
+    privacyNote: 'Everything is private by default. Public profiles aren’t open yet; when they are, a public profile shows only your name, username and picture, and a public chart only your signs. Never your email, phone or birth details.',
     chartNeedsProfile: 'Make your profile public first.',
     bigThree: 'Sun, Moon and Rising',
     upTitle: 'Your sky, read properly.', upSub: 'Create an account, confirm your email, and we’ll calculate the real sky at your birth and today’s sky against it.',
@@ -1366,7 +1418,7 @@ const ACC = {
     personal: 'Datos personales', birthChart: 'Carta natal', preferences: 'Preferencias', privacy: 'Privacidad',
     emailLabel: 'Correo electrónico', emailNote: 'Tu correo nunca se muestra a nadie.', savePersonal: 'Guardar', saveBirth: 'Guardar y recalcular',
     profileVis: 'Perfil', chartVis: 'Carta', visPrivate: 'Privado', visPublic: 'Público',
-    privacyNote: 'Todo es privado por defecto. Las funciones sociales aún no están abiertas. Cuando lo estén, un perfil público solo mostrará tu nombre, tu usuario y tu foto, y una carta pública solo tus signos. Nunca tu correo, tu teléfono ni tus datos de nacimiento.',
+    privacyNote: 'Todo es privado por defecto. Los perfiles públicos aún no están abiertos; cuando lo estén, un perfil público solo mostrará tu nombre, tu usuario y tu foto, y una carta pública solo tus signos. Nunca tu correo, tu teléfono ni tus datos de nacimiento.',
     chartNeedsProfile: 'Primero haz público tu perfil.',
     bigThree: 'Sol, Luna y Ascendente',
     upTitle: 'Tu cielo, bien leído.', upSub: 'Crea una cuenta, confirma tu correo y calcularemos el cielo real de tu nacimiento y el de hoy frente a él.',
@@ -2886,8 +2938,10 @@ const returnUrl = () => location.origin + location.pathname;
 // ---------- Accounts ----------
 // Bot check: a one-time token from the Turnstile widget, sent with sign-up, sign-in and reset requests.
 const captcha = token => token ? { gotrue_meta_security: { captcha_token: token } } : {};
-async function signUp(email, password, locale, bot) {
-  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, password, data: { locale }, ...captcha(bot) } });
+// `extra` goes into the account's sign-up metadata: an invitation link's token travels this way, so it survives
+// confirming the email on another device (the database keeps only its hash and removes the token).
+async function signUp(email, password, locale, bot, extra = {}) {
+  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, password, data: { locale, ...extra }, ...captcha(bot) } });
   // With email confirmation on (required), no session comes back until the address is verified.
   if (r?.access_token) store(fromToken(r));
   return { needsVerification: !r?.access_token };
@@ -3058,6 +3112,90 @@ async function cleanImage(file) {
 
 return { avatarHTML, cleanImage, AVATAR_KEYS, randomArt };
 })();
+// ===== i18n-friends.js =====
+__m["i18n-friends"] = (function () {
+// Words for friends: finding someone by exact username, invitation links, requests, the friend page,
+// remove, block and report. English and European Spanish.
+const FR = {
+  en: {
+    friends: 'Friends', onDevice: 'On this device', addFriend: 'Add a friend', addSomeone: 'Add someone else',
+    addTitle: 'Connect with a friend', addSub: 'Friends compare charts. That’s all: no feeds, no followers, no messages.',
+    byUsername: 'Find by exact username', usernamePh: 'username', find: 'Find',
+    notFound: 'Nobody with that exact username.', sendReq: 'Send request', reqSent: 'Request sent. They’ll see it when they open the app.',
+    alreadyFriends: 'You’re already connected.', alreadySent: 'Request already sent.', theyAsked: 'They’ve already asked you. Accept below.',
+    byLink: 'Or invite with a private link', linkSub: 'Works once, for one person, for 14 days. They’ll need an account and their birth details, then they accept.',
+    makeLink: 'Create a private link', share: 'Share', copy: 'Copy link', copied: 'Link copied.',
+    linkMsg: 'Compare our charts with me',
+    activeLinks: n => n === 1 ? '1 unused link' : `${n} unused links`, revokeAll: 'Cancel unused links', revoked: 'Links cancelled.',
+    requests: 'Requests', wantsToConnect: 'wants to compare charts', accept: 'Accept', decline: 'Decline', block: 'Block',
+    sent: 'Sent', withdraw: 'Withdraw', withdrawn: 'Request withdrawn.',
+    accepted: n => `You and ${n} are connected.`, declinedT: 'Declined. They won’t be told.',
+    // friend page
+    todayTogether: 'Today, together', yourCharts: 'Your charts', comingUp: 'Coming up between you', comingSub: 'Transits to the strongest contacts between your charts, next 30 days.',
+    noTransits: 'Nothing exact on your contacts in the next 30 days.',
+    theirSigns: 'Their signs', signsHidden: 'They keep their placements private.', contacts: 'Contacts between your charts',
+    contactsNote: 'Orbs are rounded to whole degrees, so neither of you can work out the other’s exact chart.',
+    notReady: n => `${n} hasn’t finished their birth details yet. Readings appear once they have.`,
+    privateBoth: 'Only you see this. Their private reading stays theirs.',
+    manage: 'Friendship', remove: 'Remove friend', removeQ: n => `Remove ${n}?`, removeText: 'You’ll stop seeing readings for each other. They won’t be notified.',
+    removed: 'Removed.', blockQ: n => `Block ${n}?`, blockText: 'Ends the connection. Neither of you can find the other or use the other’s links. They won’t be notified. You can unblock later in You → Privacy.',
+    blocked: 'Blocked.', report: 'Report', reportQ: n => `Report ${n}`, reportText: 'Reports go to the team, not to them.',
+    reasons: { harassment: 'Harassment or bullying', spam: 'Spam or fake account', impersonation: 'Pretending to be someone', inappropriate: 'Inappropriate name or picture', other: 'Something else' },
+    reportNote: 'Anything we should know (optional)', alsoBlock: 'Also block them', sendReport: 'Send report', reported: 'Thanks. We’ll look into it.',
+    // invitation screen
+    invitedTitle: 'An invitation', invitedBy: 'invited you to compare charts',
+    invitedSignup: 'You’ve been invited to compare charts. Create an account (or sign in) and finish your profile to accept.',
+    inviteKept: 'Your invitation is saved. It will be waiting once your profile is done.',
+    accepting: 'Connecting…', notNow: 'Not now',
+    inv: { expired: 'This invitation has expired. Ask for a new link.', used: 'This invitation has already been used.', own: 'This is your own invitation link. Share it with a friend.',
+      friends: 'You’re already connected.', invalid: 'This invitation link doesn’t work.' },
+    cont: 'Continue',
+    // You → Privacy
+    friendSigns: 'Friends can see my signs', friendSignsNote: 'Sun, Moon, Rising and other placements by sign. Never degrees, your birth date, time or place, or your private reflections.',
+    show: 'Show', hide: 'Hide', blockedList: 'Blocked', noneBlocked: 'Nobody.', unblock: 'Unblock', unblocked: 'Unblocked.',
+    err: { not_found: 'That isn’t available any more.', rate_limited: 'Too many tries. Please wait a little.', invite_used: 'This invitation can no longer be used.',
+      profile_incomplete: 'Finish your profile first.', friend_no_birth_data: 'Their birth details aren’t complete yet.', not_friends: 'You’re no longer connected.' }
+  },
+  es: {
+    friends: 'Amigos', onDevice: 'En este dispositivo', addFriend: 'Añadir amigo', addSomeone: 'Añadir a otra persona',
+    addTitle: 'Conecta con alguien', addSub: 'Los amigos comparan cartas. Nada más: sin muro, sin seguidores, sin mensajes.',
+    byUsername: 'Buscar por nombre de usuario exacto', usernamePh: 'usuario', find: 'Buscar',
+    notFound: 'No hay nadie con ese nombre de usuario exacto.', sendReq: 'Enviar solicitud', reqSent: 'Solicitud enviada. La verá cuando abra la app.',
+    alreadyFriends: 'Ya estáis en contacto.', alreadySent: 'Ya enviaste la solicitud.', theyAsked: 'Ya te ha enviado una solicitud. Acéptala abajo.',
+    byLink: 'O invita con un enlace privado', linkSub: 'Sirve una vez, para una persona, durante 14 días. Necesitará una cuenta y sus datos de nacimiento; después acepta.',
+    makeLink: 'Crear un enlace privado', share: 'Compartir', copy: 'Copiar enlace', copied: 'Enlace copiado.',
+    linkMsg: 'Compara nuestras cartas conmigo',
+    activeLinks: n => n === 1 ? '1 enlace sin usar' : `${n} enlaces sin usar`, revokeAll: 'Anular los enlaces sin usar', revoked: 'Enlaces anulados.',
+    requests: 'Solicitudes', wantsToConnect: 'quiere comparar cartas', accept: 'Aceptar', decline: 'Rechazar', block: 'Bloquear',
+    sent: 'Enviada', withdraw: 'Retirar', withdrawn: 'Solicitud retirada.',
+    accepted: n => `Ya estás en contacto con ${n}.`, declinedT: 'Rechazada. No se le avisará.',
+    todayTogether: 'Hoy, en compañía', yourCharts: 'Vuestras cartas', comingUp: 'Lo que viene entre vosotros', comingSub: 'Tránsitos a los contactos más fuertes entre vuestras cartas, próximos 30 días.',
+    noTransits: 'Nada exacto en vuestros contactos en los próximos 30 días.',
+    theirSigns: 'Sus signos', signsHidden: 'Prefiere no mostrar sus posiciones.', contacts: 'Contactos entre vuestras cartas',
+    contactsNote: 'Los orbes se redondean a grados enteros, para que nadie pueda deducir la carta exacta de la otra parte.',
+    notReady: n => `${n} aún no ha completado sus datos de nacimiento. Las lecturas aparecerán cuando lo haga.`,
+    privateBoth: 'Solo lo ves tú. Su lectura privada sigue siendo suya.',
+    manage: 'Amistad', remove: 'Quitar de amigos', removeQ: n => `¿Quitar a ${n}?`, removeText: 'Dejaréis de ver lecturas de la otra parte. No se le avisará.',
+    removed: 'Hecho.', blockQ: n => `¿Bloquear a ${n}?`, blockText: 'Termina la conexión. Ninguna de las dos partes podrá encontrar a la otra ni usar sus enlaces. No se le avisará. Puedes desbloquear en Tú → Privacidad.',
+    blocked: 'Persona bloqueada.', report: 'Denunciar', reportQ: n => `Denunciar a ${n}`, reportText: 'Las denuncias llegan al equipo, no a esa persona.',
+    reasons: { harassment: 'Acoso o intimidación', spam: 'Spam o cuenta falsa', impersonation: 'Se hace pasar por otra persona', inappropriate: 'Nombre o imagen inapropiados', other: 'Otra cosa' },
+    reportNote: '¿Algo que debamos saber? (opcional)', alsoBlock: 'Bloquear también', sendReport: 'Enviar denuncia', reported: 'Gracias. Lo revisaremos.',
+    invitedTitle: 'Una invitación', invitedBy: 'te invita a comparar cartas',
+    invitedSignup: 'Te han invitado a comparar cartas. Crea una cuenta (o inicia sesión) y completa tu perfil para aceptar.',
+    inviteKept: 'Tu invitación está guardada. Te esperará cuando completes tu perfil.',
+    accepting: 'Conectando…', notNow: 'Ahora no',
+    inv: { expired: 'Esta invitación ha caducado. Pide un enlace nuevo.', used: 'Esta invitación ya se ha usado.', own: 'Es tu propio enlace de invitación. Compártelo con alguien.',
+      friends: 'Ya estáis en contacto.', invalid: 'Este enlace de invitación no funciona.' },
+    cont: 'Continuar',
+    friendSigns: 'Mis amigos pueden ver mis signos', friendSignsNote: 'Sol, Luna, Ascendente y demás posiciones por signo. Nunca grados, ni tu fecha, hora o lugar de nacimiento, ni tus reflexiones privadas.',
+    show: 'Mostrar', hide: 'Ocultar', blockedList: 'Bloqueados', noneBlocked: 'Nadie.', unblock: 'Desbloquear', unblocked: 'Persona desbloqueada.',
+    err: { not_found: 'Eso ya no está disponible.', rate_limited: 'Demasiados intentos. Espera un poco.', invite_used: 'Esta invitación ya no se puede usar.',
+      profile_incomplete: 'Completa antes tu perfil.', friend_no_birth_data: 'Sus datos de nacimiento aún no están completos.', not_friends: 'Ya no estáis en contacto.' }
+  }
+};
+
+return { FR };
+})();
 // ===== app.js =====
 __m["app"] = (function () {
 const { natalChart, positions, moonPhase, constellationOf, PLANETS, signOf, norm } = __m["astro"];
@@ -3073,6 +3211,7 @@ const { ART, lens, artFor, artTitle } = __m["art"];
 const { cardHTML, cardLink, readCardLink, renderCard, canCopyImage, canShareFile, inAppBrowser, download } = __m["share"];
 const api = __m["api"];
 const { AVATAR_KEYS, randomArt, avatarHTML, cleanImage } = __m["avatar"];
+const { FR } = __m["i18n-friends"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3089,14 +3228,18 @@ let S = load() || {
 let V = { tab: 'today', softer: false, sel: null, chartList: 'planets', compSel: null, adding: false, auth: S.email ? 'in' : 'up', synced: false };
 let chart = null;
 // Readings from the server, kept for this visit.
-const C = { today: null, chart: null, compat: new Map() };
-const clearReadings = () => { C.today = null; C.chart = null; C.compat.clear(); };
+const C = { today: null, chart: null, compat: new Map(), friend: new Map() };
+const clearReadings = () => { C.today = null; C.chart = null; C.compat.clear(); C.friend.clear(); };
+// Friends and requests (server), kept for this visit. pics: signed addresses of friends' uploaded pictures.
+const FD = { list: null, invites: null, blocks: null, pics: new Map() };
+const clearFriends = () => { FD.list = null; FD.invites = null; FD.blocks = null; };
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
 const t = () => UI[S.lang];
 const N = () => NAMES[S.lang];
 const A = () => ACC[S.lang];
+const F = () => FR[S.lang];
 
 // Traditional rulers of each sign (for the house sheet's fact line).
 const RULER = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
@@ -3163,7 +3306,9 @@ const ICON = {
 
 function renderNav() {
   const cur = k => V.tab === k;
-  const html = TABS.map(k => `<a href="#${k}" class="tab${cur(k) ? ' cur' : ''}" aria-current="${cur(k) ? 'page' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${esc(t()[k])}</span></a>`).join('');
+  const asks = (FD.list || []).filter(x => x.state === 'received').length;
+  const dot = k => k === 'together' && asks ? `<i class="dot" aria-label="${esc(F().requests)}: ${asks}"></i>` : '';
+  const html = TABS.map(k => `<a href="#${k}" class="tab${cur(k) ? ' cur' : ''}" aria-current="${cur(k) ? 'page' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${esc(t()[k])}</span>${dot(k)}</a>`).join('');
   $('#nav').innerHTML = html;
   $('#rail').innerHTML = `<div class="mark"><span class="dot"></span>${esc(t().prototype)}</div>` + html;
 }
@@ -3178,8 +3323,21 @@ function takeEmailLink() {
   else { V.auth = 'in'; setTimeout(() => toast(A().verified), 300); }
 }
 
+// A private invitation link: #invite=<token>. The token is kept on this device (and, on sign-up, with the new
+// account) through registration and onboarding, then the invitation screen asks the person to accept.
+const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
+function takeInviteLink() {
+  const h = location.hash.slice(1);
+  if (!h.startsWith('invite=')) return;
+  const tk = h.slice(7);
+  if (TOKEN_RE.test(tk)) { S.invite = tk; save(); INV = null; }
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!api.signedIn() && !S.email) V.auth = 'up';
+}
+
 function route() {
   takeEmailLink();
+  takeInviteLink();
   const h = location.hash.slice(1);
   if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
   V.tab = TABS.includes(h) ? h : 'today';
@@ -3197,6 +3355,7 @@ function route() {
     });
   }
   if (!S.profile || !S.me?.onboarded_at) return renderSetup();
+  if (S.invite || S.me?.pending_invite) return renderInvite();
   document.body.classList.remove('onboarding');
   renderNav();
   render();
@@ -3351,6 +3510,7 @@ function renderSetup() {
     <div class="langs">${langSwitch()}</div>
     <h1>${esc(L.setupTitle)}</h1>
     <p class="lede">${esc(L.setupSub)}</p>
+    ${S.invite || S.me?.pending_invite ? `<p class="note invnote">${esc(F().inviteKept)}</p>` : ''}
     <form id="setup" class="card form" novalidate>
       ${avatarBlock('s')}
       ${userField('s', S.me?.username || '')}
@@ -3406,7 +3566,7 @@ function renderAuth() {
   main.dataset.view = 'auth';
   const emailF = `<label class="fld"><span>${esc(L.email)}</span><input id="a-email" type="email" autocomplete="email" inputmode="email" required maxlength="254" value="${esc(S.email || '')}"></label>`;
   const pwF = (ac) => `<label class="fld"><span>${esc(L.password)}</span><input id="a-pw" type="password" autocomplete="${ac}" required minlength="10" maxlength="72"></label>${ac === 'new-password' ? `<p class="muted small">${esc(L.pwHint)}</p>` : ''}`;
-  const head = (h, sub) => `<h1>${esc(h)}</h1><p class="lede">${esc(sub)}</p>`;
+  const head = (h, sub) => `<h1>${esc(h)}</h1><p class="lede">${esc(sub)}</p>${S.invite && (m === 'up' || m === 'in' || m === 'check') ? `<p class="note invnote">${esc(F().invitedSignup)}</p>` : ''}`;
   let body = '';
   if (m === 'up') body = `${head(L.upTitle, L.upSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('new-password')}<p class="muted small">${esc(L.consent)}</p><p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.create)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.toIn)}</button></form>`;
   else if (m === 'in') body = `${head(L.inTitle, L.inSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('current-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.signIn)}</button><button class="link" type="button" data-go="reset">${esc(L.forgot)}</button><button class="btn ghost" type="button" data-go="up">${esc(L.toUp)}</button></form>`;
@@ -3444,7 +3604,7 @@ function renderAuth() {
       if (email) { S.email = email; save(); }
       const tok = bot ? await bot.get() : undefined;
       if (m === 'up') {
-        const r = await api.signUp(email, pw, LOCALE_OUT[S.lang], tok);
+        const r = await api.signUp(email, pw, LOCALE_OUT[S.lang], tok, S.invite ? { invite: S.invite } : {});
         if (r.needsVerification) { V.auth = 'check'; return renderAuth(); }
         return enter();
       }
@@ -3472,7 +3632,7 @@ async function enter() {
 
 // One round trip per visit: who am I, my settings and my birth data. A draft typed before registering is
 // saved now (only after verification: the database refuses it otherwise).
-const ME_COLS = 'locale,house_system,notifications,display_name,username,avatar_kind,avatar_art,avatar_path,profile_visibility,chart_visibility,onboarded_at';
+const ME_COLS = 'locale,house_system,notifications,display_name,username,avatar_kind,avatar_art,avatar_path,profile_visibility,chart_visibility,friend_chart,pending_invite,onboarded_at';
 async function sync() {
   const [prof] = await api.rest(`profiles?select=${ME_COLS}`);
   const [row] = await api.rest('birth_data?select=*');
@@ -3484,7 +3644,9 @@ async function sync() {
   V.avatarUrl = '';
   if (prof?.avatar_kind === 'upload') { try { V.avatarUrl = await api.avatarUrl(await myId()); } catch (e) { console.warn(e); } }
   V.synced = true;
-  clearReadings();
+  clearReadings(); clearFriends();
+  // Requests waiting for you show as a dot on Together.
+  if (prof?.onboarded_at) loadFriends().then(() => { if (V.synced && document.body.classList.contains('onboarding') === false) renderNav(); }, () => { });
 }
 
 async function myId() { return api.session()?.user?.id || (await api.loadUser()).id; }
@@ -3492,7 +3654,7 @@ async function myId() { return api.session()?.user?.id || (await api.loadUser())
 async function doSignOut() {
   await api.signOut();
   S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
-  save(); chart = null; clearReadings(); V.synced = false; V.auth = 'in'; V.avatarUrl = ''; AV = null;
+  save(); chart = null; clearReadings(); clearFriends(); FD.pics.clear(); INV = null; V.who = null; V.synced = false; V.auth = 'in'; V.avatarUrl = ''; AV = null;
   location.hash = ''; route();
 }
 
@@ -3844,41 +4006,381 @@ function select(key) {
     ${r.extra ? `<p class="muted">${esc(r.extra)}</p>` : ''}`, () => highlight(svg, null));
 }
 
+// ---------- Invitation screen ----------
+// Shown once the profile is complete, for a link opened on this device or one carried through sign-up.
+let INV = null;
+function renderInvite() {
+  document.body.classList.add('onboarding');
+  $('#nav').innerHTML = ''; $('#rail').innerHTML = '';
+  const main = $('#main'), FL = F();
+  main.dataset.view = 'invite';
+  const tok = S.invite || null;
+  if (!INV || INV.token !== tok) {
+    main.innerHTML = `<section class="onb loading"><p class="lede muted">${esc(A().loading)}</p></section>`;
+    api.rpc('invite_preview', { p_token: tok }).then(d => { INV = { token: tok, data: d }; }, e => { console.error(e); INV = { token: tok, data: { state: 'error', err: e } }; })
+      .then(() => { if (main.dataset.view === 'invite') renderInvite(); });
+    return;
+  }
+  const d = INV.data;
+  // Leave the invitation behind (on this device and on the server) and open the app.
+  const finish = (go) => {
+    S.invite = null; if (S.me) S.me.pending_invite = null; save(); INV = null; clearFriends();
+    if (go) V.who = { k: 'f', id: go };
+    location.hash = go ? '#together' : '#today'; route();
+  };
+  let body;
+  if (d.state === 'ok') {
+    body = `<div class="card form invcard">
+      <div class="invwho">${avatarHTML(artOf(d), { size: 72, lang: S.lang })}<div><h2>${esc(d.display_name)}</h2><p class="handle">@${esc(d.username)}</p></div></div>
+      <p class="lede">${esc(d.display_name)} ${esc(FL.invitedBy)}</p>
+      <p class="muted small">${esc(FL.addSub)}</p>
+      <p class="pf-warn need" id="invErr" hidden></p>
+      <button class="btn primary" id="invYes">${esc(FL.accept)}</button>
+      <button class="btn ghost" id="invNo">${esc(FL.decline)}</button>
+    </div>`;
+  } else {
+    const msg = d.state === 'error' ? (A().err[errKey(d.err)] || A().err.generic) : (FL.inv[d.state] || FL.inv.invalid);
+    body = `<div class="card form invcard"><p class="lede">${esc(msg)}</p>
+      ${d.state === 'error' ? `<button class="btn quiet" id="invRetry">${esc(A().retry)}</button>` : ''}
+      <button class="btn primary" id="invOk">${esc(FL.cont)}</button></div>`;
+  }
+  main.innerHTML = `<section class="onb invite"><h1>${esc(FL.invitedTitle)}</h1>${body}</section>`;
+  const answer = async (yes, btn) => {
+    btn.disabled = true; if (yes) btn.textContent = FL.accepting;
+    try {
+      const r = await api.rpc('answer_invite', { p_token: tok, p_accept: yes });
+      if (r === 'friends') { toast(FL.accepted(d.display_name)); return finish(d.user); }
+      if (r === 'declined') { toast(FL.declinedT); return finish(null); }
+      INV = { token: tok, data: { state: r } }; renderInvite();
+    } catch (e) { console.error(e); btn.disabled = false; btn.textContent = yes ? FL.accept : FL.decline; showErr('#invErr', friendErr(e)); }
+  };
+  $('#invYes')?.addEventListener('click', e => answer(true, e.currentTarget));
+  $('#invNo')?.addEventListener('click', e => answer(false, e.currentTarget));
+  $('#invRetry')?.addEventListener('click', () => { INV = null; renderInvite(); });
+  // An unusable link: clear it on the server too (the call answers with the state; nothing else changes).
+  $('#invOk')?.addEventListener('click', async () => {
+    if (d.state !== 'error' || S.me?.pending_invite) { try { await api.rpc('answer_invite', { p_token: tok, p_accept: false }); } catch { } }
+    finish(null);
+  });
+}
+
+// ---------- Friends: data ----------
+const friendErr = e => F().err[String(e?.message || '').trim()] || F().err[e?.code] || A().err[errKey(e)] || A().err.generic;
+const artOf = f => f?.avatar?.upload ? { avatar_kind: 'upload', avatar_art: 'owl' } : { avatar_kind: 'art', avatar_art: f?.avatar?.art || 'owl' };
+const favatar = (f, size) => avatarHTML(artOf(f), { size, url: FD.pics.get(f.user) || '', lang: S.lang });
+async function loadFriends() {
+  const [list, inv] = await Promise.all([api.rpc('my_friends'), api.rpc('my_invites')]);
+  FD.list = Array.isArray(list) ? list : []; FD.invites = inv || { active: 0 };
+  // Friends' own photos: signed for an hour, only for connected friends (the storage policy checks it).
+  const need = FD.list.filter(f => f.state === 'friends' && f.avatar?.upload && !FD.pics.has(f.user));
+  if (need.length) Promise.all(need.map(f => api.avatarUrl(f.user).then(u => FD.pics.set(f.user, u), () => FD.pics.set(f.user, ''))))
+    .then(() => { if (V.tab === 'together' && !document.body.classList.contains('onboarding')) render(0); });
+}
+async function friendAction(fn, args, msg) {
+  // Functions that return nothing answer with an empty body (or ""): that is success too.
+  try { const r = await api.rpc(fn, args); if (msg) toast(msg); return r == null || r === '' ? true : r; }
+  catch (e) { console.error(e); toast(friendErr(e)); return null; }
+}
+const refreshFriends = async () => { clearFriends(); C.friend.clear(); try { await loadFriends(); } catch (e) { console.error(e); } renderNav(); render(0); };
+
 // ---------- Together (compatibility) ----------
-// People you add stay on this device. Their birth moment goes to the server only for the calculation.
+// Friends: connected accounts; readings about the two of you are written on the server and nobody's birth data
+// reaches the other. People added on this device: their birth moment goes to the server only for the calculation.
 const compatKey = P => `${S.lang}|${S.houseSystem}|${P.rel}|${P.utc}|${P.place.lat}|${P.place.lon}|${P.unknown ? 1 : 0}`;
 function renderTogether(main) {
-  const L = t(), n = N();
-  const P = S.partners[S.pi] || S.partners[0];
-  if (!P) { V.adding = true; }
+  const L = t(), FL = F();
+  if (!FD.list) return pending(main, 'friends', loadFriends);
+  const friends = FD.list.filter(x => x.state === 'friends');
+  const incoming = FD.list.filter(x => x.state === 'received');
+  // Who is open: a friend, a person on this device, or the add panels.
+  let who = V.who;
+  if (who?.k === 'f' && !friends.some(f => f.user === who.id)) who = null;
+  if (who?.k === 'p' && !S.partners[who.i]) who = null;
+  if (!who && !V.adding) who = friends[0] ? { k: 'f', id: friends[0].user } : S.partners[0] ? { k: 'p', i: 0 } : null;
+  if (!who && !V.adding) V.adding = 'friend';
+  if (V.adding) who = null;
+  V.who = who;
+  const f = who?.k === 'f' ? friends.find(x => x.user === who.id) : null;
+  const P = who?.k === 'p' ? S.partners[who.i] : null;
+
+  // A friend's reading: fetched once per day; "not connected" and "no birth data yet" are states, not errors.
+  if (f && f.ready) {
+    const key = `${S.lang}|${localISO()}|${f.user}`;
+    if (!C.friend.has(key)) return pending(main, 'friend:' + f.user, async () => {
+      try { C.friend.set(key, await api.engine({ action: 'friend', user: f.user, tz: TZ })); }
+      catch (e) {
+        if (e.status === 404) { C.friend.set(key, { gone: true }); return; }
+        if (e.status === 409 && e.code === 'friend_no_birth_data') { C.friend.set(key, { notReady: true }); return; }
+        throw e;
+      }
+    });
+    if (C.friend.get(key).gone) { V.who = null; refreshFriends(); return; }
+  }
+  if (P) {
+    const them = buildChart(P, 'placidus');
+    const want = compatKey(P);
+    if (!C.compat.get(want)) return pending(main, 'compat', async () => {
+      const d = await api.engine({ action: 'compat', rel: P.rel, them: { utc: P.utc, lat: r5(P.place.lat), lon: r5(P.place.lon), timeKnown: !P.unknown, anglesUncertain: !!them.anglesUncertain } });
+      C.compat.set(want, d);
+    });
+  }
+
   let body = '';
-  if (V.adding || !P) {
-    body = `<form id="addp" class="card form">
+  if (V.adding === 'person') body = personForm();
+  else if (V.adding) body = addFriendPanel();
+  else if (f) body = friendBody(f);
+  else if (P) body = partnerBody(P);
+
+  const chip = (cls, attrs, inner) => `<button class="person${cls}" ${attrs}>${inner}</button>`;
+  main.innerHTML = `
+  <section class="together">
+    <header class="chead"><h1>${esc(L.together)}</h1><div class="chips">${demoBadge()}</div></header>
+    <div class="people">
+      ${friends.map(x => chip(`${f?.user === x.user ? ' cur' : ''} fchip`, `data-fid="${esc(x.user)}"`, `${favatar(x, 30)}<span class="pn"><b>${esc(x.display_name)}</b><span>@${esc(x.username)}</span></span>`)).join('')}
+      ${S.partners.map((p, i) => chip(P === p ? ' cur' : '', `data-pi="${i}"`, `<b>${esc(p.label)}</b><span>${esc(L.rel[p.rel] || '')} · ${esc(FL.onDevice)}</span>`)).join('')}
+      ${chip(` add${V.adding ? ' cur' : ''}`, 'id="addBtn"', `+ ${esc(FL.addFriend)}`)}
+    </div>
+    ${incoming.length ? requestsCard(incoming) : ''}
+    ${body}
+  </section>`;
+
+  main.querySelectorAll('[data-fid]').forEach(b => b.addEventListener('click', () => { V.who = { k: 'f', id: b.dataset.fid }; V.adding = false; render(); }));
+  main.querySelectorAll('[data-pi]').forEach(b => b.addEventListener('click', () => { V.who = { k: 'p', i: +b.dataset.pi }; S.pi = +b.dataset.pi; V.adding = false; save(); render(); }));
+  $('#addBtn').addEventListener('click', () => { V.adding = 'friend'; render(); });
+  wireRequests(main);
+  if (V.adding === 'person') wirePersonForm();
+  else if (V.adding) wireAddFriend(main);
+  else if (f) wireFriend(main, f);
+  else if (P) wirePartner(main, P);
+}
+
+function requestsCard(incoming) {
+  const FL = F();
+  return `<div class="card freqs"><p class="label">${esc(FL.requests)}</p>${incoming.map(x => `
+    <div class="freq">${favatar(x, 44)}<div class="fwho"><b>${esc(x.display_name)}</b><span class="muted small">@${esc(x.username)} · ${esc(FL.wantsToConnect)}</span></div>
+      <div class="factions"><button class="btn primary sm" data-acc="${esc(x.user)}">${esc(FL.accept)}</button><button class="btn quiet sm" data-dec="${esc(x.user)}">${esc(FL.decline)}</button><button class="link danger" data-blk="${esc(x.user)}">${esc(FL.block)}</button></div></div>`).join('')}</div>`;
+}
+function wireRequests(main) {
+  const FL = F(), byId = id => FD.list.find(x => x.user === id);
+  main.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true; const x = byId(b.dataset.acc);
+    if (await friendAction('respond_friend_request', { p_user: x.user, p_accept: true }, FL.accepted(x.display_name))) { V.who = { k: 'f', id: x.user }; V.adding = false; refreshFriends(); } else b.disabled = false;
+  }));
+  main.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    if (await friendAction('respond_friend_request', { p_user: b.dataset.dec, p_accept: false }, FL.declinedT)) refreshFriends(); else b.disabled = false;
+  }));
+  main.querySelectorAll('[data-blk]').forEach(b => b.addEventListener('click', () => confirmBlock(byId(b.dataset.blk))));
+}
+
+// ---------- Add a friend: exact username, or a private link ----------
+function addFriendPanel() {
+  const FL = F(), sent = FD.list.filter(x => x.state === 'sent'), act = FD.invites?.active || 0;
+  return `<div class="card form fadd">
+    ${!FD.list.some(x => x.state === 'friends') && !S.partners.length ? `<div class="emptyart">${lens(artFor(dayDate(), 'together', 1), S.lang, 'small', false)}<p class="empty">${esc(t().nobodyYet)}</p></div>` : ''}
+    <h2>${esc(FL.addTitle)}</h2>
+    <p class="muted small">${esc(FL.addSub)}</p>
+    <form id="ffind" class="frow" novalidate>
+      <label class="fld"><span>${esc(FL.byUsername)}</span><span class="at"><i aria-hidden="true">@</i><input id="f-user" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="${esc(FL.usernamePh)}" value="${esc(V.fq || '')}"></span></label>
+      <button class="btn" type="submit">${esc(FL.find)}</button>
+    </form>
+    <div id="fres" aria-live="polite"></div>
+    <hr class="rule">
+    <p class="sublabel">${esc(FL.byLink)}</p>
+    <p class="muted small">${esc(FL.linkSub)}</p>
+    <div id="flink">${V.inviteUrl ? linkBox(V.inviteUrl) : `<button class="btn quiet" type="button" id="mkLink">${esc(FL.makeLink)}</button>`}</div>
+    ${act ? `<p class="muted small factive">${esc(FL.activeLinks(act))} · <button class="link" type="button" id="revoke">${esc(FL.revokeAll)}</button></p>` : ''}
+    ${sent.length ? `<hr class="rule"><p class="sublabel">${esc(FL.sent)}</p>${sent.map(x => `<div class="freq">${favatar(x, 36)}<div class="fwho"><b>${esc(x.display_name)}</b><span class="muted small">@${esc(x.username)}</span></div><div class="factions"><button class="btn quiet sm" data-wd="${esc(x.user)}">${esc(FL.withdraw)}</button></div></div>`).join('')}` : ''}
+    <hr class="rule">
+    <button class="link" type="button" id="toPerson">${esc(FL.addSomeone)}</button>
+  </div>`;
+}
+const linkBox = url => `<div class="linkbox"><input readonly value="${esc(url)}" aria-label="${esc(F().makeLink)}"><div class="actions">${navigator.share ? `<button class="btn primary sm" type="button" id="shLink">${esc(F().share)}</button>` : ''}<button class="btn quiet sm" type="button" id="cpLink">${esc(F().copy)}</button></div></div>`;
+function wireAddFriend(main) {
+  const FL = F();
+  $('#toPerson').addEventListener('click', () => { V.adding = 'person'; render(); });
+  const res = $('#fres');
+  $('#ffind').addEventListener('submit', async e => {
+    e.preventDefault();
+    const u = normUser($('#f-user').value); V.fq = u;
+    if (!okUser(u)) { res.innerHTML = `<p class="muted small">${esc(FL.notFound)}</p>`; return; }
+    const btn = e.submitter || $('#ffind .btn'); btn.disabled = true;
+    let x = null;
+    try { x = await api.rpc('find_user', { p_username: u }); }
+    catch (err) { console.error(err); btn.disabled = false; res.innerHTML = `<p class="pf-warn need">${esc(friendErr(err))}</p>`; return; }
+    btn.disabled = false;
+    if (!x) { res.innerHTML = `<p class="muted small">${esc(FL.notFound)}</p>`; return; }
+    const note = { friends: FL.alreadyFriends, sent: FL.alreadySent, received: FL.theyAsked }[x.state];
+    res.innerHTML = `<div class="freq found">${avatarHTML(artOf(x), { size: 44, lang: S.lang })}<div class="fwho"><b>${esc(x.display_name)}</b><span class="muted small">@${esc(x.username)}</span></div>
+      <div class="factions">${note ? `<span class="muted small">${esc(note)}</span>` : `<button class="btn primary sm" id="sendReq">${esc(FL.sendReq)}</button>`}</div></div>`;
+    $('#sendReq')?.addEventListener('click', async ev => {
+      const btn = ev.currentTarget; btn.disabled = true;
+      const r = await friendAction('send_friend_request', { p_username: x.username });
+      if (!r) { btn.disabled = false; return; }
+      V.fq = '';
+      if (r === 'friends') { toast(FL.accepted(x.display_name)); V.adding = false; }
+      else toast(FL.reqSent);
+      refreshFriends();
+    });
+  });
+  const wireLink = () => {
+    $('#shLink')?.addEventListener('click', async () => { try { await navigator.share({ title: FL.linkMsg, text: FL.linkMsg, url: V.inviteUrl }); } catch { } });
+    $('#cpLink')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(V.inviteUrl); toast(FL.copied); }
+      catch { const i = $('.linkbox input'); i.select(); document.execCommand?.('copy'); toast(FL.copied); }
+    });
+  };
+  wireLink();
+  $('#mkLink')?.addEventListener('click', async e => {
+    const btn = e.currentTarget; btn.disabled = true;
+    const r = await friendAction('create_invite', {});
+    if (!r?.token) { btn.disabled = false; return; }
+    V.inviteUrl = `${api.returnUrl()}#invite=${r.token}`;
+    FD.invites = { active: (FD.invites?.active || 0) + 1 };
+    render(0);
+  });
+  $('#revoke')?.addEventListener('click', async () => {
+    if (await friendAction('revoke_invites', {}, FL.revoked) !== null) { V.inviteUrl = ''; refreshFriends(); }
+  });
+  main.querySelectorAll('[data-wd]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    if (await friendAction('remove_friend', { p_user: b.dataset.wd }, FL.withdrawn)) refreshFriends(); else b.disabled = false;
+  }));
+}
+
+// ---------- A friend ----------
+function friendBody(f) {
+  const L = t(), FL = F(), n = N();
+  const R = C.friend.get(`${S.lang}|${localISO()}|${f.user}`);
+  const sg = f.signs;
+  const signs = sg ? [['Sun', L.sunSign, sg.sun], ['Moon', L.moonSign, sg.moon], ['Asc', L.rising, sg.asc]].filter(x => x[2] != null) : [];
+  const head = `<header class="fhead">${favatar(f, 64)}<div><h2>${esc(f.display_name)}</h2><p class="handle">@${esc(f.username)}</p></div></header>
+    ${signs.length ? `<div class="big3 fsigns" aria-label="${esc(FL.theirSigns)}">${signs.map(([k, lab, s]) => `<div class="b3"><span class="b3g">${k === 'Asc' ? SIGN_GLYPH[s] + VS : GLYPH[k] + VS}</span><span class="b3l">${esc(lab)}</span><span class="b3s">${esc(n.sign[s])}</span></div>`).join('')}</div>`
+      : `<p class="muted small fhidden">${esc(FL.signsHidden)}</p>`}`;
+  const manage = `<div class="card form fmanage"><p class="label">${esc(FL.manage)}</p>
+    <button class="btn quiet" type="button" id="fRemove">${esc(FL.remove)}</button>
+    <button class="btn quiet" type="button" id="fBlock">${esc(FL.block)}</button>
+    <button class="link danger" type="button" id="fReport">${esc(FL.report)}</button></div>`;
+  if (!f.ready || !R || R.notReady) return `${head}<div class="card"><p>${esc(FL.notReady(f.display_name))}</p></div>${manage}`;
+  const td = R.today, cp = R.compat, syn = cp.list || [];
+  const byKey = Object.fromEntries(syn.map(a => [a.key, a]));
+  const th = Object.fromEntries(Object.entries(cp.themes || {}).map(([k, keys]) => [k, keys.map(x => byKey[x]).filter(Boolean)]));
+  const text = a => cp.aspects?.[a.key] || { edu: A().unavailable, personal: '' };
+  V._syn = syn; V._text = text;
+  const theme = (k, list = []) => `<div class="card theme"><p class="label">${esc(L[k])}</p>${list.length ? list.map(a => `<button class="tline" data-syn="${syn.indexOf(a)}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span>${esc(text(a).personal)}</span></button>`).join('') : `<p class="muted">${esc(L.noneHere)}</p>`}</div>`;
+  const dfmt = d => new Intl.DateTimeFormat(S.lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
+  const priv = label => `<p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(label)} <span class="muted">· ${esc(L.privateOnly)}</span></p>`;
+  return `${head}
+    <div class="glance pair reg-${esc(td.register || 'steady')}">
+      <p class="label">${esc(FL.todayTogether)}</p>
+      <h1 class="headline">${esc(td.headline)}</h1>
+      <p class="skynote"><span class="label">${esc(L.skyNote)}</span><span>${esc(td.sky)}</span></p>
+      <article class="private">${priv(L.between)}<p class="btl">${esc(td.between)}</p><p class="muted small">${esc(FL.privateBoth)}</p></article>
+    </div>
+    <div class="card ftrans"><p class="label">${esc(FL.comingUp)}</p><p class="muted small">${esc(FL.comingSub)}</p>
+      ${R.transits?.length ? `<ol class="ftransits">${R.transits.map(x => `<li><time>${esc(dfmt(x.date))}</time><div><p class="ftt"><span class="rg ${esc(x.nature)}">${aspectGlyph(x.type)}</span> ${esc(x.title)}</p><p class="muted small">${esc(x.text)}</p></div></li>`).join('')}</ol>` : `<p class="muted">${esc(FL.noTransits)}</p>`}
+    </div>
+    ${lens(artFor(dayDate(), 'together', 0), S.lang, 'between')}
+    <div class="glance pair">
+      <p class="label">${esc(FL.yourCharts)}</p>
+      <h2 class="headline">${esc(cp.headline)}</h2>
+      <p class="skynote"><span class="label">${esc(L.skyNote)}</span><span>${esc(cp.sky)}</span></p>
+      <article class="private">${priv(L.between)}<p class="btl">${esc(cp.between)}</p></article>
+      <p class="demo-note">${esc(L.noScore)}</p>
+    </div>
+    <div class="themes">${theme('talk', th.talk)}${theme('clash', th.clash)}${theme('bond', th.bond)}</div>
+    <div class="card"><p class="label">${esc(FL.contacts)}</p>
+      <ul class="rows">${syn.slice(0, 12).map((a, i) => `<li><button data-syn="${i}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span class="rn">${GLYPH[a.a]}${VS} ${esc(n.aspectNoun[a.type])} ${GLYPH[a.b]}${VS}</span><span class="rv">${esc(L.yourP(n.planet[a.a]))} · ${esc(L.theirP(n.planet[a.b]))} · ${a.orb}°</span></button></li>`).join('')}</ul>
+      <p class="muted small">${esc(FL.contactsNote)}</p></div>
+    ${lens(artFor(dayDate(), 'together', 1), S.lang, 'aside')}
+    ${manage}`;
+}
+function wireFriend(main, f) {
+  const L = t(), FL = F(), n = N();
+  main.querySelectorAll('[data-syn]').forEach(b => b.addEventListener('click', () => {
+    const a = V._syn[+b.dataset.syn]; if (!a) return; const r = V._text(a);
+    openSheet(`<h2>${esc(n.planet[a.a])} ${esc(n.aspect[a.type])} ${esc(n.planet[a.b])}</h2>
+      <p class="fact"><span class="label">${esc(L.theFact)}</span>${esc(n.aspectNoun[a.type])} · ${L.orb} ${a.orb}°</p>
+      <p class="label">${esc(L.whatItIs)}</p><p>${esc(r.edu)}</p><p class="label">${esc(L.inYourChart)}</p><p>${esc(r.personal)}</p>`);
+  }));
+  $('#fRemove').addEventListener('click', () => {
+    openSheet(`<h2>${esc(FL.removeQ(f.display_name))}</h2><p>${esc(FL.removeText)}</p><div class="actions"><button class="btn danger" id="rmYes">${esc(FL.remove)}</button><button class="btn quiet" id="rmNo">${esc(L.cancel)}</button></div>`);
+    $('#rmNo').addEventListener('click', () => closeSheet());
+    $('#rmYes').addEventListener('click', async e => {
+      const btn = e.currentTarget; btn.disabled = true;
+      if (await friendAction('remove_friend', { p_user: f.user }, FL.removed)) { closeSheet(); V.who = null; refreshFriends(); } else btn.disabled = false;
+    });
+  });
+  $('#fBlock').addEventListener('click', () => confirmBlock(f));
+  $('#fReport').addEventListener('click', () => openReport(f));
+}
+function confirmBlock(f) {
+  const FL = F();
+  if (!f) return;
+  openSheet(`<h2>${esc(FL.blockQ(f.display_name))}</h2><p>${esc(FL.blockText)}</p><div class="actions"><button class="btn danger" id="blkYes">${esc(FL.block)}</button><button class="btn quiet" id="blkNo">${esc(t().cancel)}</button></div>`);
+  $('#blkNo').addEventListener('click', () => closeSheet());
+  $('#blkYes').addEventListener('click', async e => {
+    const btn = e.currentTarget; btn.disabled = true;
+    if (await friendAction('block_user', { p_user: f.user }, FL.blocked)) { closeSheet(); V.who = null; FD.blocks = null; refreshFriends(); } else btn.disabled = false;
+  });
+}
+function openReport(f) {
+  const FL = F();
+  openSheet(`<h2>${esc(FL.reportQ(f.display_name))}</h2><p class="muted small">${esc(FL.reportText)}</p>
+    <form id="repf" class="form" novalidate>
+      <div class="reasons" role="radiogroup">${Object.entries(FL.reasons).map(([k, v], i) => `<label class="sys"><input type="radio" name="rr" value="${k}" ${i === 0 ? 'checked' : ''}><span>${esc(v)}</span></label>`).join('')}</div>
+      <label class="fld"><span>${esc(FL.reportNote)}</span><textarea id="repNote" maxlength="500" rows="3"></textarea></label>
+      <label class="check"><input type="checkbox" id="repBlock" checked> <span>${esc(FL.alsoBlock)}</span></label>
+      <div class="actions"><button class="btn danger" type="submit">${esc(FL.sendReport)}</button></div>
+    </form>`);
+  $('#repf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = e.submitter || $('#repf .btn'); btn.disabled = true;
+    const block = $('#repBlock').checked;
+    const ok = await friendAction('report_user', { p_user: f.user, p_reason: $('#repf input[name=rr]:checked').value, p_note: $('#repNote').value.trim() || null, p_block: block }, FL.reported);
+    if (!ok) { btn.disabled = false; return; }
+    closeSheet(); if (block) { V.who = null; FD.blocks = null; } refreshFriends();
+  });
+}
+
+// ---------- Someone on this device (not an account) ----------
+function personForm() {
+  const L = t();
+  return `<form id="addp" class="card form">
       ${S.partners.length ? '' : `<div class="emptyart">${lens(artFor(dayDate(), 'together', 1), S.lang, 'small', false)}<p class="empty">${esc(L.nobodyYet)}</p></div>`}
       <h2>${esc(L.addPerson)}</h2>
       <label class="fld"><span>${esc(L.label)}</span><input id="p-label" maxlength="24" required></label>
       <label class="fld"><span>${esc(L.relation)}</span><select id="p-rel">${Object.entries(L.rel).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
       ${birthForm({ date: '', time: '', unknown: false }, 'p')}
       <p class="muted small">${esc(A().partnerNote)}</p>
-      <div class="actions"><button class="btn primary" type="submit">${esc(L.addSave)}</button>${S.partners.length ? `<button class="btn quiet" type="button" id="cancelAdd">${esc(L.cancel)}</button>` : ''}</div>
+      <div class="actions"><button class="btn primary" type="submit">${esc(L.addSave)}</button><button class="btn quiet" type="button" id="cancelAdd">${esc(L.cancel)}</button></div>
     </form>`;
-  } else {
-    const them = buildChart(P, 'placidus');
-    const want = compatKey(P);
-    const got = C.compat.get(want);
-    if (!got) return pending(main, 'compat', async () => {
-      const d = await api.engine({ action: 'compat', rel: P.rel, them: { utc: P.utc, lat: r5(P.place.lat), lon: r5(P.place.lon), timeKnown: !P.unknown, anglesUncertain: !!them.anglesUncertain } });
-      C.compat.set(want, d);
-    });
-    const syn = got.list || [];
-    const g = got;
-    const byKey = Object.fromEntries(syn.map(a => [a.key, a]));
-    const th = Object.fromEntries(Object.entries(got.themes || {}).map(([k, keys]) => [k, keys.map(x => byKey[x]).filter(Boolean)]));
-    const text = a => got.aspects?.[a.key] || { edu: A().unavailable, personal: '' };
-    V._syn = syn; V._text = text;
-    const theme = (k, list = []) => `<div class="card theme"><p class="label">${esc(L[k])}</p>${list.length ? list.map(a => `<button class="tline" data-syn="${syn.indexOf(a)}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span>${esc(text(a).personal)}</span></button>`).join('') : `<p class="muted">${esc(L.noneHere)}</p>`}</div>`;
-    const top = syn.find(a => !a.possible);
-    body = `
+}
+function wirePersonForm() {
+  wireUnknown('p');
+  $('#cancelAdd').addEventListener('click', () => { V.adding = (FD.list || []).some(x => x.state === 'friends') || S.partners.length ? false : 'friend'; render(); });
+  $('#addp').addEventListener('submit', async e => {
+    e.preventDefault();
+    const label = $('#p-label').value.trim();
+    if (!label) return $('#p-label').focus();
+    const b = await readBirthFull('p');
+    if (!b) return;
+    S.partners.push({ label, rel: $('#p-rel').value, ...b }); S.pi = S.partners.length - 1; V.who = { k: 'p', i: S.pi }; V.adding = false; save(); render();
+  });
+}
+function partnerBody(P) {
+  const L = t(), n = N();
+  const them = buildChart(P, 'placidus');
+  const got = C.compat.get(compatKey(P));
+  const syn = got.list || [];
+  const g = got;
+  const byKey = Object.fromEntries(syn.map(a => [a.key, a]));
+  const th = Object.fromEntries(Object.entries(got.themes || {}).map(([k, keys]) => [k, keys.map(x => byKey[x]).filter(Boolean)]));
+  const text = a => got.aspects?.[a.key] || { edu: A().unavailable, personal: '' };
+  V._syn = syn; V._text = text; V._them = them;
+  const theme = (k, list = []) => `<div class="card theme"><p class="label">${esc(L[k])}</p>${list.length ? list.map(a => `<button class="tline" data-syn="${syn.indexOf(a)}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span>${esc(text(a).personal)}</span></button>`).join('') : `<p class="muted">${esc(L.noneHere)}</p>`}</div>`;
+  const top = syn.find(a => !a.possible);
+  return `
     <div class="glance pair">
       ${top ? `<figure class="plate duo">${globe(top.a, 120, { phase: natalPhase(), alt: esc(n.planet[top.a]) })}${globe(top.b, 120, { phase: natalPhase(them), cls: 'theirs', alt: esc(n.planet[top.b]) })}<figcaption><b>${esc(L.yourP(n.planet[top.a]))}</b> ${esc(n.aspect[top.type])} <b>${esc(L.theirP(n.planet[top.b]))}</b><span>${esc(L.closestContact)}</span></figcaption></figure>` : ''}
       <p class="label">${esc(L.headline)}</p>
@@ -3896,43 +4398,23 @@ function renderTogether(main) {
       <ul class="rows">${syn.slice(0, 12).map((a, i) => `<li><button data-syn="${i}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span class="rn">${GLYPH[a.a]}${VS} ${esc(n.aspectNoun[a.type])} ${GLYPH[a.b]}${VS}</span><span class="rv">${esc(n.planet[a.a])} · ${esc(n.planet[a.b])} · ${a.orb.toFixed(1)}°</span></button></li>`).join('')}</ul>
     </div>
     ${lens(artFor(dayDate(), 'together', 1), S.lang, 'aside')}`;
-    V._them = them;
-  }
-  main.innerHTML = `
-  <section class="together">
-    <header class="chead"><h1>${esc(L.together)}</h1><div class="chips">${demoBadge()}</div></header>
-    <div class="people">${S.partners.map((p, i) => `<button class="person${i === S.pi && !V.adding ? ' cur' : ''}" data-pi="${i}"><b>${esc(p.label)}</b><span>${esc(L.rel[p.rel] || '')}</span></button>`).join('')}<button class="person add" id="addBtn">+ ${esc(L.addPerson)}</button></div>
-    ${body}
-  </section>`;
-  main.querySelectorAll('[data-pi]').forEach(b => b.addEventListener('click', () => { S.pi = +b.dataset.pi; V.adding = false; save(); render(); }));
-  $('#addBtn').addEventListener('click', () => { V.adding = true; render(); });
-  if (V.adding || !P) {
-    wireUnknown('p');
-    $('#cancelAdd')?.addEventListener('click', () => { V.adding = false; render(); });
-    $('#addp').addEventListener('submit', async e => {
-      e.preventDefault();
-      const label = $('#p-label').value.trim();
-      if (!label) return $('#p-label').focus();
-      const b = await readBirthFull('p');
-      if (!b) return;
-      S.partners.push({ label, rel: $('#p-rel').value, ...b }); S.pi = S.partners.length - 1; V.adding = false; save(); render();
-    });
-  } else {
-    const svg = $('#wheel');
-    const links = V._syn.slice(0, 12);
-    drawWheel(svg, chart, { partner: V._them, links });
-    const openSyn = i => {
-      const a = V._syn[i]; const r = V._text(a);
-      highlight(svg, `a:${i}`);
-      openSheet(`<h2>${esc(n.planet[a.a])} ${esc(n.aspect[a.type])} ${esc(n.planet[a.b])}</h2>
-        <p class="fact"><span class="label">${esc(L.theFact)}</span>${esc(n.aspectNoun[a.type])} · ${L.orb} ${a.orb.toFixed(2)}° · ${esc(fmtDeg(chart.points[a.a], S.lang))} / ${esc(fmtDeg(V._them.points[a.b], S.lang))}</p>
-        <p class="label">${esc(L.whatItIs)}</p><p>${esc(r.edu)}</p><p class="label">${esc(L.inYourChart)}</p><p>${esc(r.personal)}</p>
-        <button class="link danger" id="rmP">${esc(L.remove)}: ${esc(P.label)}</button>`, () => highlight(svg, null));
-      $('#rmP').addEventListener('click', () => { S.partners.splice(S.pi, 1); S.pi = 0; save(); closeSheet(); render(); });
-    };
-    main.querySelectorAll('[data-syn]').forEach(b => b.addEventListener('click', () => openSyn(+b.dataset.syn)));
-    svg.addEventListener('click', e => { const k = e.target.closest('[data-k^="a:"]')?.dataset.k; if (k) openSyn(+k.slice(2)); });
-  }
+}
+function wirePartner(main, P) {
+  const L = t(), n = N();
+  const svg = $('#wheel');
+  const links = V._syn.slice(0, 12);
+  drawWheel(svg, chart, { partner: V._them, links });
+  const openSyn = i => {
+    const a = V._syn[i]; const r = V._text(a);
+    highlight(svg, `a:${i}`);
+    openSheet(`<h2>${esc(n.planet[a.a])} ${esc(n.aspect[a.type])} ${esc(n.planet[a.b])}</h2>
+      <p class="fact"><span class="label">${esc(L.theFact)}</span>${esc(n.aspectNoun[a.type])} · ${L.orb} ${a.orb.toFixed(2)}° · ${esc(fmtDeg(chart.points[a.a], S.lang))} / ${esc(fmtDeg(V._them.points[a.b], S.lang))}</p>
+      <p class="label">${esc(L.whatItIs)}</p><p>${esc(r.edu)}</p><p class="label">${esc(L.inYourChart)}</p><p>${esc(r.personal)}</p>
+      <button class="link danger" id="rmP">${esc(L.remove)}: ${esc(P.label)}</button>`, () => highlight(svg, null));
+    $('#rmP').addEventListener('click', () => { S.partners.splice(S.partners.indexOf(P), 1); S.pi = 0; V.who = null; save(); closeSheet(); render(); });
+  };
+  main.querySelectorAll('[data-syn]').forEach(b => b.addEventListener('click', () => openSyn(+b.dataset.syn)));
+  svg.addEventListener('click', e => { const k = e.target.closest('[data-k^="a:"]')?.dataset.k; if (k) openSyn(+k.slice(2)); });
 }
 
 // ---------- Sky now ----------
@@ -4018,6 +4500,10 @@ function renderYou(main) {
         <p class="sublabel">${esc(AL.chartVis)}</p>${seg('chart_visibility', me.chart_visibility || 'private', [['private', AL.visPrivate], ['public', AL.visPublic]], me.profile_visibility !== 'public')}
         ${me.profile_visibility !== 'public' ? `<p class="muted small">${esc(AL.chartNeedsProfile)}</p>` : ''}
         <p class="muted small">${esc(AL.privacyNote)}</p>
+        <p class="sublabel">${esc(F().friendSigns)}</p>${seg('friend_chart', me.friend_chart || 'signs', [['signs', F().show], ['none', F().hide]])}
+        <p class="muted small">${esc(F().friendSignsNote)}</p>
+        <p class="sublabel">${esc(F().blockedList)}</p>
+        <div id="blkList" class="blklist">${FD.blocks ? blockedHTML() : `<p class="muted small">${esc(A().loading)}</p>`}</div>
       </div>
       <div class="card form account">
         <p class="label">${esc(AL.account)}</p>
@@ -4065,6 +4551,7 @@ function renderYou(main) {
     } catch (err) { console.error(err); toast(AL.err[errKey(err)] || AL.err.generic); }
   }));
   V.openAdv = false;
+  wireBlocked();
   wireUnknown('y', p); wireLang();
   $('#prof').addEventListener('submit', async e => {
     e.preventDefault();
@@ -4108,6 +4595,23 @@ function renderYou(main) {
       } catch (err) { console.error(err); ev.target.disabled = false; toast(A().err[errKey(err)] || A().err.generic); }
     });
   });
+}
+
+// Blocked accounts, in You → Privacy. Loaded when the page opens.
+function blockedHTML() {
+  const FL = F();
+  if (!FD.blocks.length) return `<p class="muted small">${esc(FL.noneBlocked)}</p>`;
+  return FD.blocks.map(x => `<div class="freq">${avatarHTML(artOf(x), { size: 32, lang: S.lang })}<div class="fwho"><b>${esc(x.display_name)}</b><span class="muted small">@${esc(x.username)}</span></div><div class="factions"><button class="btn quiet sm" type="button" data-unblk="${esc(x.user)}">${esc(FL.unblock)}</button></div></div>`).join('');
+}
+function wireBlocked() {
+  const box = $('#blkList'); if (!box) return;
+  const wire = () => box.querySelectorAll('[data-unblk]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    if (await friendAction('unblock_user', { p_user: b.dataset.unblk }, F().unblocked)) { FD.blocks = FD.blocks.filter(x => x.user !== b.dataset.unblk); box.innerHTML = blockedHTML(); wire(); }
+    else b.disabled = false;
+  }));
+  if (FD.blocks) return wire();
+  api.rpc('my_blocks').then(l => { FD.blocks = Array.isArray(l) ? l : []; if (document.contains(box)) { box.innerHTML = blockedHTML(); wire(); } }, e => { console.error(e); box.innerHTML = ''; });
 }
 
 // ---------- Sheet + toast ----------
