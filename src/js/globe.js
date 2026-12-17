@@ -17,7 +17,7 @@ export const CREDITS = [
   ['Moon', 'NASA Scientific Visualization Studio, CGI Moon Kit (LRO/LROC colour map)'],
   ['Mars', 'NASA/JPL-Caltech/USGS (Viking Orbiter), PIA00407'],
   ['Jupiter', 'NASA/JPL/Space Science Institute (Cassini), PIA07782'],
-  ['Saturn', 'NASA/JPL/Space Science Institute (Cassini), PIA06193'],
+  ['Saturn', 'NASA/JPL/Space Science Institute (Cassini), PIA06077'],
   ['Uranus', 'NASA/JPL-Caltech (Voyager 2), PIA18182'],
   ['Neptune', 'NASA/JPL (Voyager 2), PIA01492 · colour enhanced by NASA'],
   ['Pluto', 'NASA/JHUAPL/SwRI (New Horizons), PIA19857'],
