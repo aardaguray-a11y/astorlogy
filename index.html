@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src blob:; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src blob:; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Astrology app</title>
 <meta name="claude:search" content="An early version of a premium astrology app with a daily reading, an interactive natal chart wheel, compatibility between two charts, and a live view of the sky. Planet positions are calculated in the browser; readings are written on the server for signed-in accounts. Light, editorial, museum-catalogue design with NASA planet photography in English and Spanish, built for phones and desktop.">
@@ -519,6 +519,39 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .account .link.danger { justify-self: start; margin-top: 4px; }
 .botcheck:empty { display: none; }
 .botcheck { display: flex; justify-content: center; }
+
+/* Profile pictures: the circular lens at any size */
+.avatar { position: relative; display: inline-block; flex: none; width: var(--av, 48px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--white); box-shadow: 0 0 0 1px var(--ink); isolation: isolate; vertical-align: middle; }
+.avatar img { position: absolute; max-width: none; height: auto; mix-blend-mode: multiply; }
+.avatar.up img { inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; filter: grayscale(1) contrast(1.05); }
+.avpick { display: grid; justify-items: center; gap: 12px; }
+.avbig { border: 0; padding: 0; background: none; border-radius: 50%; box-shadow: 0 18px 40px rgba(23, 23, 23, .12); transition: transform .16s var(--out); }
+.avbig:active { transform: scale(.97); transition-duration: .06s; }
+.avacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.avacts .upl { cursor: pointer; }
+.avacts .upl:focus-within { box-shadow: 0 0 0 1.5px var(--ink) inset; }
+.avnote { text-align: center; margin: 0; min-height: 1em; }
+.avgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; margin-top: 12px; }
+.avgrid button { border: 0; padding: 4px; background: none; border-radius: 50%; justify-self: center; transition: transform .16s var(--out); }
+.avgrid button:active { transform: scale(.94); transition-duration: .06s; }
+.avgrid button.cur .avatar { box-shadow: 0 0 0 2px var(--clay); }
+.uwrap { position: relative; display: block; }
+.uwrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); pointer-events: none; }
+.uwrap input { padding-left: 30px !important; }
+.small.okc { color: var(--ink); }
+.small.warn { color: var(--clay-ink); }
+.rule { border: 0; border-top: 1px solid var(--line); margin: 6px 0; width: 100%; }
+.setup .form { gap: 16px; }
+.sublabel { margin: 10px 0 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.fld input[readonly] { color: var(--muted); }
+
+/* You: the person's own page */
+.youhead { display: flex; align-items: center; gap: 18px; margin: 4px 0 20px; }
+.youhead h1 { margin: 0; font-size: clamp(26px, 6vw, 34px); }
+.youhead .handle { margin: 2px 0 0; font: 400 13px/1.4 var(--mono); color: var(--muted); }
+.youav { border: 0; padding: 0; background: none; border-radius: 50%; box-shadow: 0 18px 40px rgba(23, 23, 23, .12); }
+.youb3 .b3 { text-decoration: none; color: inherit; }
+.youb3 .b3g { font-size: 22px; height: 32px; line-height: 32px; }
 
 </style>
 </head>
@@ -1268,12 +1301,27 @@ __m["i18n-account"] = (function () {
 const ACC = {
   en: {
     cont: 'Continue', haveAccount: 'I already have an account',
-    upTitle: 'Keep your sky', upSub: 'Create an account to see your readings. Your birth details stay on this device until you confirm your email.',
+    // profile setup and You
+    setupTitle: 'Your profile', setupSub: 'A few details, once. Your birth details are private and only used to calculate your chart.',
+    picture: 'Profile picture', shuffle: 'Another artwork', browse: 'Browse the collection', upload: 'Upload a photo', useArt: 'Use an artwork instead',
+    browseTitle: 'Choose an artwork', uploading: 'Preparing your photo…',
+    imgBad: 'That file isn’t an image we can read. Try a JPEG or PNG.', imgBig: 'That image is too large. Try a smaller one.',
+    photoNote: 'Photos are cropped to a square and saved without location or camera details. Only you can see them.',
+    displayName: 'Display name', username: 'Username', usernameHint: '3–20 characters: letters, numbers, dot and underscore.',
+    unChecking: 'Checking…', unFree: 'Available', unTaken: 'Already taken', unBad: 'Use 3–20 letters, numbers, dots or underscores.',
+    nameNeeded: 'Please add a display name.', complete: 'Complete profile', saved: 'Saved.',
+    personal: 'Personal information', birthChart: 'Birth chart', preferences: 'Preferences', privacy: 'Privacy',
+    emailLabel: 'Email', emailNote: 'Your email is never shown to anyone.', savePersonal: 'Save', saveBirth: 'Save and recalculate',
+    profileVis: 'Profile', chartVis: 'Chart', visPrivate: 'Private', visPublic: 'Public',
+    privacyNote: 'Everything is private by default. Social features are not open yet. When they are, a public profile shows only your name, username and picture, and a public chart only your signs. Never your email, phone or birth details.',
+    chartNeedsProfile: 'Make your profile public first.',
+    bigThree: 'Sun, Moon and Rising',
+    upTitle: 'Your sky, read properly.', upSub: 'Create an account, confirm your email, and we’ll calculate the real sky at your birth and today’s sky against it.',
     inTitle: 'Welcome back', inSub: 'Sign in to read your sky.',
     email: 'Email', password: 'Password', pwHint: 'At least 10 characters.',
     create: 'Create account', signIn: 'Sign in', toIn: 'Already registered? Sign in', toUp: 'New here? Create an account',
     forgot: 'Forgot your password?', back: 'Back',
-    consent: 'We store your birth details only to calculate your chart and readings. You can download or delete everything at any time, from You.',
+    consent: 'After you confirm your email we’ll ask for your birth details, stored only to calculate your chart and readings. You can download or delete everything at any time, from You.',
     checkTitle: 'Check your inbox', checkSub: e => `We sent a link to ${e}. Open it to confirm your address. It can take a minute.`,
     resend: 'Send the link again', resent: 'Sent. If it doesn’t arrive, check spam.', confirmedElsewhere: 'Confirmed it on another device? Sign in',
     resetTitle: 'Reset your password', resetSub: 'We’ll email you a link to choose a new one.', sendLink: 'Send link',
@@ -1289,7 +1337,8 @@ const ACC = {
       network: 'No connection. Check your internet and try again.',
       generic: 'Something went wrong. Please try again.',
       badEmail: 'Enter a valid email address.', shortPw: 'Use at least 10 characters.',
-      captcha_failed: 'We couldn’t confirm you’re a person. Please try again.'
+      captcha_failed: 'We couldn’t confirm you’re a person. Please try again.',
+      taken: 'That username was just taken. Try another.'
     },
     loading: 'Reading your sky…', loadFail: 'Your reading couldn’t load.', retry: 'Try again', saving: 'Saving your birth details…',
     unavailable: 'This reading isn’t available right now.',
@@ -1305,12 +1354,27 @@ const ACC = {
   },
   es: {
     cont: 'Continuar', haveAccount: 'Ya tengo cuenta',
-    upTitle: 'Guarda tu cielo', upSub: 'Crea una cuenta para ver tus lecturas. Tus datos de nacimiento se quedan en este dispositivo hasta que confirmes tu correo.',
+    // profile setup and You
+    setupTitle: 'Tu perfil', setupSub: 'Unos datos, una sola vez. Tus datos de nacimiento son privados y solo sirven para calcular tu carta.',
+    picture: 'Foto de perfil', shuffle: 'Otra obra', browse: 'Ver la colección', upload: 'Subir una foto', useArt: 'Usar una obra',
+    browseTitle: 'Elige una obra', uploading: 'Preparando tu foto…',
+    imgBad: 'No podemos leer ese archivo como imagen. Prueba con un JPEG o PNG.', imgBig: 'La imagen es demasiado grande. Prueba con otra más pequeña.',
+    photoNote: 'Las fotos se recortan en cuadrado y se guardan sin ubicación ni datos de la cámara. Solo tú puedes verlas.',
+    displayName: 'Nombre visible', username: 'Nombre de usuario', usernameHint: 'De 3 a 20 caracteres: letras, números, punto y guion bajo.',
+    unChecking: 'Comprobando…', unFree: 'Disponible', unTaken: 'Ya está en uso', unBad: 'Usa de 3 a 20 letras, números, puntos o guiones bajos.',
+    nameNeeded: 'Añade un nombre visible.', complete: 'Completar perfil', saved: 'Guardado.',
+    personal: 'Datos personales', birthChart: 'Carta natal', preferences: 'Preferencias', privacy: 'Privacidad',
+    emailLabel: 'Correo electrónico', emailNote: 'Tu correo nunca se muestra a nadie.', savePersonal: 'Guardar', saveBirth: 'Guardar y recalcular',
+    profileVis: 'Perfil', chartVis: 'Carta', visPrivate: 'Privado', visPublic: 'Público',
+    privacyNote: 'Todo es privado por defecto. Las funciones sociales aún no están abiertas. Cuando lo estén, un perfil público solo mostrará tu nombre, tu usuario y tu foto, y una carta pública solo tus signos. Nunca tu correo, tu teléfono ni tus datos de nacimiento.',
+    chartNeedsProfile: 'Primero haz público tu perfil.',
+    bigThree: 'Sol, Luna y Ascendente',
+    upTitle: 'Tu cielo, bien leído.', upSub: 'Crea una cuenta, confirma tu correo y calcularemos el cielo real de tu nacimiento y el de hoy frente a él.',
     inTitle: 'Hola de nuevo', inSub: 'Entra para leer tu cielo.',
     email: 'Correo electrónico', password: 'Contraseña', pwHint: 'Mínimo 10 caracteres.',
     create: 'Crear cuenta', signIn: 'Entrar', toIn: '¿Ya tienes cuenta? Entra', toUp: '¿Eres nuevo? Crea una cuenta',
     forgot: '¿Has olvidado la contraseña?', back: 'Volver',
-    consent: 'Guardamos tus datos de nacimiento solo para calcular tu carta y tus lecturas. Puedes descargarlo o borrarlo todo cuando quieras, desde Tú.',
+    consent: 'Cuando confirmes tu correo te pediremos tus datos de nacimiento, que guardamos solo para calcular tu carta y tus lecturas. Puedes descargarlo o borrarlo todo cuando quieras, desde Tú.',
     checkTitle: 'Mira tu correo', checkSub: e => `Te hemos enviado un enlace a ${e}. Ábrelo para confirmar tu dirección. Puede tardar un minuto.`,
     resend: 'Enviar el enlace otra vez', resent: 'Enviado. Si no llega, mira en spam.', confirmedElsewhere: '¿Lo has confirmado en otro dispositivo? Entra',
     resetTitle: 'Restablecer la contraseña', resetSub: 'Te mandaremos un enlace para elegir una nueva.', sendLink: 'Enviar enlace',
@@ -1326,7 +1390,8 @@ const ACC = {
       network: 'Sin conexión. Revisa tu internet y vuelve a probar.',
       generic: 'Algo ha fallado. Vuelve a intentarlo.',
       badEmail: 'Escribe un correo válido.', shortPw: 'Usa al menos 10 caracteres.',
-      captcha_failed: 'No hemos podido comprobar que eres una persona. Vuelve a intentarlo.'
+      captcha_failed: 'No hemos podido comprobar que eres una persona. Vuelve a intentarlo.',
+      taken: 'Ese nombre de usuario acaba de ocuparse. Prueba con otro.'
     },
     loading: 'Leyendo tu cielo…', loadFail: 'No se ha podido cargar tu lectura.', retry: 'Reintentar', saving: 'Guardando tus datos de nacimiento…',
     unavailable: 'Esta lectura no está disponible ahora mismo.',
@@ -1348,6 +1413,7 @@ function errKey(e) {
   if (e?.status === 0 || c === 'network') return 'network';
   if (e?.status === 429 || /rate_limit/.test(c)) return 'rate';
   if (/captcha/.test(c)) return 'captcha_failed';
+  if (c === '23505') return 'taken';
   if (['invalid_credentials', 'email_not_confirmed', 'weak_password', 'user_already_exists', 'email_exists'].includes(c)) return c === 'email_exists' ? 'user_already_exists' : c;
   if (c === 'invalid_grant' || /invalid login/i.test(e?.message || '')) return 'invalid_credentials';
   return 'generic';
@@ -2779,6 +2845,8 @@ class ApiError extends Error {
 
 let sess = null;
 try { sess = JSON.parse(localStorage.getItem(SKEY)); } catch { sess = null; }
+// Another tab renewed or ended the session: use its copy, so two tabs never spend the same refresh token.
+addEventListener('storage', e => { if (e.key === SKEY) { try { sess = JSON.parse(e.newValue); } catch { sess = null; } } });
 function store(s) {
   sess = s;
   try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch { }
@@ -2888,6 +2956,15 @@ async function token() {
     .finally(() => { refreshing = null; });
   return refreshing;
 }
+// Keep the session fresh while the app is open and whenever it comes back to the foreground, so people stay
+// signed in across restarts. A network failure never signs anyone out; only a refused refresh token does.
+function keepAlive() {
+  const tick = () => { if (sess && !document.hidden && sess.expires_at - 300 < Date.now() / 1000) token().catch(() => { }); };
+  addEventListener('visibilitychange', tick);
+  addEventListener('online', tick);
+  setInterval(tick, 60e3);
+  tick();
+}
 async function loadUser() {
   const u = await call('/auth/v1/user', { method: 'GET', token: await token() });
   store({ ...sess, user: { id: u.id, email: u.email, verified: !!u.email_confirmed_at } });
@@ -2905,7 +2982,81 @@ async function engine(body) {
   return call('/functions/v1/engine', { body, token: await token() });
 }
 
-return { signUp, signIn, botCheck, setPassword, signOut, takeRedirect, token, loadUser, rest, engine, API_CONFIG, ApiError, session, signedIn, returnUrl, resendVerification, requestReset, dropSession, rpc };
+// ---------- Profile pictures (private bucket; one file per person) ----------
+const avatarPath = uid => `${uid}/avatar`;
+async function uploadAvatar(uid, blob) {
+  let r;
+  try {
+    r = await fetch(`${API_CONFIG.url}/storage/v1/object/avatars/${avatarPath(uid)}`, {
+      method: 'POST', body: blob,
+      headers: { apikey: API_CONFIG.key, Authorization: `Bearer ${await token()}`, 'Content-Type': blob.type, 'x-upsert': 'true', 'Cache-Control': 'no-cache' }
+    });
+  } catch { throw new ApiError(0, 'network'); }
+  if (!r.ok) { let d = {}; try { d = await r.json(); } catch { } throw new ApiError(r.status, d.error || d.statusCode || 'upload', d.message); }
+  return avatarPath(uid);
+}
+async function avatarUrl(uid) {
+  const r = await call(`/storage/v1/object/sign/avatars/${avatarPath(uid)}`, { body: { expiresIn: 3600 }, token: await token() });
+  return `${API_CONFIG.url}/storage/v1${r.signedURL || r.signedUrl}`;
+}
+async function removeAvatar(uid) {
+  try { await call(`/storage/v1/object/avatars/${avatarPath(uid)}`, { method: 'DELETE', token: await token() }); }
+  catch (e) { if (e.status !== 404 && e.status !== 400) throw e; }
+}
+
+return { signUp, signIn, botCheck, setPassword, signOut, takeRedirect, token, keepAlive, loadUser, rest, engine, uploadAvatar, avatarUrl, removeAvatar, API_CONFIG, ApiError, session, signedIn, returnUrl, resendVerification, requestReset, dropSession, rpc };
+})();
+// ===== avatar.js =====
+__m["avatar"] = (function () {
+// Profile pictures: an artwork from the collection seen through the circular lens, or the person's own photo.
+// Uploads are decoded and redrawn in the browser (square, 512 px, WebP or JPEG), which drops all camera metadata
+// such as location and device, before anything is sent.
+const { ART, artTitle } = __m["art"];
+
+// Subjects that stay recognisable in a small circle (same list as the database's private.avatar_keys()).
+const AVATAR_KEYS = ['owl', 'elephant', 'wolf', 'bear', 'rhinoceros', 'rhinovico', 'leopard', 'griffin', 'seamonster', 'shell',
+  'swallowtail', 'moth', 'wasp', 'bat', 'jellyfish', 'medusa', 'peromedusa', 'ammonite', 'crinoid', 'boxfish',
+  'ferns', 'clock', 'keyplate', 'skull', 'hercules', 'laocoon', 'capital', 'muff'];
+const randomArt = (not = '') => { const k = AVATAR_KEYS.filter(x => x !== not); return k[Math.floor(Math.random() * k.length)]; };
+
+const escV = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// The picture as a lens. `me` carries avatar_kind / avatar_art; `url` is the signed address of an upload.
+function avatarHTML(me, { size = 48, url = '', lang = 'en', cls = '' } = {}) {
+  if (me?.avatar_kind === 'upload' && url) {
+    return `<span class="avatar up ${cls}" style="--av:${size}px"><img src="${escV(url)}" alt="" decoding="async"></span>`;
+  }
+  const k = ART[me?.avatar_art] ? me.avatar_art : 'owl';
+  const a = ART[k];
+  // Avatars sit closer than page lenses: centre on the subject and magnify a little more.
+  const W = a.z * 118, H = W / a.ar;
+  const style = `width:${W.toFixed(1)}%;left:${(50 - a.fx * W).toFixed(1)}%;top:${(50 - a.fy * H).toFixed(1)}%`;
+  return `<span class="avatar ${cls}" style="--av:${size}px" title="${escV(artTitle(k, lang))}"><img src="assets/art/${k}.webp" alt="" style="${style}" decoding="async"></span>`;
+}
+
+// File -> clean square WebP blob, or throws Error('image') / Error('too_big').
+async function cleanImage(file) {
+  if (!file || !/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(file.type || '')) throw new Error('image');
+  if (file.size > 15 * 1024 * 1024) throw new Error('too_big');
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { throw new Error('image'); }
+  if (bmp.width < 64 || bmp.height < 64) throw new Error('image');
+  const side = Math.min(bmp.width, bmp.height);
+  const sx = (bmp.width - side) / 2, sy = (bmp.height - side) / 2;
+  for (const [px, q] of [[512, 0.86], [384, 0.8], [320, 0.7]]) {
+    const c = document.createElement('canvas'); c.width = c.height = px;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, sx, sy, side, side, 0, 0, px, px);
+    // WebP where the browser can write it; JPEG otherwise (Safari). Either way, a fresh file without metadata.
+    let blob = await new Promise(ok => c.toBlob(ok, 'image/webp', q));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+    if (blob && /^image\/(webp|jpeg)$/.test(blob.type) && blob.size <= 250 * 1024) return blob;
+  }
+  throw new Error('too_big');
+}
+
+return { avatarHTML, cleanImage, AVATAR_KEYS, randomArt };
 })();
 // ===== app.js =====
 __m["app"] = (function () {
@@ -2921,6 +3072,7 @@ const { dialSVG, turnDial, rotFor, attachDial } = __m["dial"];
 const { ART, lens, artFor, artTitle } = __m["art"];
 const { cardHTML, cardLink, readCardLink, renderCard, canCopyImage, canShareFile, inAppBrowser, download } = __m["share"];
 const api = __m["api"];
+const { AVATAR_KEYS, randomArt, avatarHTML, cleanImage } = __m["avatar"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2991,7 +3143,7 @@ function fromRow(r) {
   if (r.clock) tz.clock = CLOCK_IN[r.clock];
   if (r.clock === 'unsure' && r.alt_utc_moment) tz.alt = { clock: 'local', utc: new Date(r.alt_utc_moment).toISOString(), offset: r.alt_offset_sec };
   return {
-    date: r.birth_date, time: unknown ? '' : String(r.birth_time).slice(0, 5), unknown,
+    date: String(r.birth_date).slice(0, 10), time: unknown ? '' : String(r.birth_time).slice(0, 5), unknown,
     place: { name: r.place_name, detail: r.place_detail || '', cc: r.country_code || '', lat: +r.latitude, lon: +r.longitude, kind: r.place_kind || 'place', source: r.place_source || 'coords', zone: r.zone },
     utc: new Date(r.utc_moment).toISOString(), offset: r.utc_offset_sec, tz
   };
@@ -3032,7 +3184,7 @@ function route() {
   if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
   V.tab = TABS.includes(h) ? h : 'today';
   if (!api.signedIn()) {
-    if (V.auth === 'newpw' || (V.auth === 'up' && !S.draft)) { V.auth = 'up'; return renderOnboarding(); }
+    if (V.auth === 'newpw') V.auth = 'up';
     return renderAuth();
   }
   if (V.auth === 'newpw') return renderAuth();
@@ -3044,7 +3196,7 @@ function route() {
       loadingScreen(e);
     });
   }
-  if (!S.profile) return renderOnboarding();
+  if (!S.profile || !S.me?.onboarded_at) return renderSetup();
   document.body.classList.remove('onboarding');
   renderNav();
   render();
@@ -3101,41 +3253,142 @@ function wireUnknown(idp, p) {
   wirePlaceField(idp, { lang: S.lang, place: placeOf(p), choice: p?.tz?.choice, manual: p?.tz?.manual, confirmed: p?.tz?.confirmed, clock: p?.tz?.clock });
 }
 
-// Birth details first (kept on this device), then the account. Signed in without birth data: saved straight away.
-function renderOnboarding() {
+// ---------- Profile setup: one page after the email is confirmed ----------
+// Picture, name, username and birth details, with a single button. Nothing is skippable that the app needs.
+const UN_RE = /^[a-z0-9_][a-z0-9_.]{1,18}[a-z0-9_]$/;
+const normUser = v => String(v || '').trim().toLowerCase().replace(/^@/, '');
+const okUser = u => UN_RE.test(u) && !u.includes('..');
+
+// The avatar being edited (setup and You share it): { kind, art, blob, url }.
+let AV = null;
+function avatarDraft() {
+  const me = S.me || {};
+  return { kind: me.avatar_kind || 'art', art: me.avatar_art || randomArt(), blob: null, url: V.avatarUrl || '' };
+}
+function avatarBlock(idp) {
+  const L = A();
+  const shown = AV.kind === 'upload' ? { avatar_kind: 'upload' } : { avatar_kind: 'art', avatar_art: AV.art };
+  return `<div class="avpick" id="${idp}-av">
+    <button type="button" class="avbig" id="${idp}-avbtn" aria-label="${esc(L.browse)}">${avatarHTML(shown, { size: 112, url: AV.url, lang: S.lang })}</button>
+    <div class="avacts">
+      <button type="button" class="btn quiet sm" data-av="shuffle">${esc(L.shuffle)}</button>
+      <button type="button" class="btn quiet sm" data-av="browse">${esc(L.browse)}</button>
+      <label class="btn quiet sm upl">${esc(L.upload)}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-av="file" hidden></label>
+      ${AV.kind === 'upload' ? `<button type="button" class="link" data-av="art">${esc(L.useArt)}</button>` : ''}
+    </div>
+    <p class="muted small avnote" id="${idp}-avmsg">${AV.kind === 'upload' ? esc(L.photoNote) : ''}</p>
+  </div>`;
+}
+function wireAvatar(idp, onChange) {
+  const L = A(), box = $(`#${idp}-av`);
+  const redraw = () => { box.outerHTML = avatarBlock(idp); wireAvatar(idp, onChange); onChange && onChange(); };
+  box.querySelector('[data-av=shuffle]').addEventListener('click', () => { AV = { ...AV, kind: 'art', art: randomArt(AV.art), blob: null }; redraw(); });
+  const browse = () => openSheet(`<h2>${esc(L.browseTitle)}</h2><div class="avgrid">${AVATAR_KEYS.map(k => `<button type="button" data-k="${k}" class="${AV.kind === 'art' && AV.art === k ? 'cur' : ''}">${avatarHTML({ avatar_kind: 'art', avatar_art: k }, { size: 72, lang: S.lang })}</button>`).join('')}</div>`);
+  box.querySelector('[data-av=browse]').addEventListener('click', () => {
+    browse();
+    $('#sheetBody').querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { AV = { ...AV, kind: 'art', art: b.dataset.k, blob: null }; closeSheet(); redraw(); }));
+  });
+  $(`#${idp}-avbtn`).addEventListener('click', () => box.querySelector('[data-av=browse]').click());
+  box.querySelector('[data-av=art]')?.addEventListener('click', () => { AV = { ...AV, kind: 'art', blob: null }; redraw(); });
+  box.querySelector('[data-av=file]').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $(`#${idp}-avmsg`).textContent = L.uploading;
+    try { const blob = await cleanImage(f); AV = { ...AV, kind: 'upload', blob, url: URL.createObjectURL(blob) }; redraw(); }
+    catch (err) { $(`#${idp}-avmsg`).textContent = err.message === 'too_big' ? L.imgBig : L.imgBad; }
+  });
+}
+// Saves the picture choice; uploads first so the profile never points at a missing file.
+async function saveAvatar() {
+  const uid = await myId();
+  if (AV.kind === 'upload' && AV.blob) {
+    await api.uploadAvatar(uid, AV.blob);
+    V.avatarUrl = AV.url; AV.blob = null;
+    return { avatar_kind: 'upload', avatar_path: `${uid}/avatar`, avatar_art: AV.art };
+  }
+  if (AV.kind === 'upload') return {};
+  const wasUpload = S.me?.avatar_kind === 'upload';
+  if (wasUpload) { api.removeAvatar(uid).catch(() => { }); V.avatarUrl = ''; }
+  return { avatar_kind: 'art', avatar_art: AV.art };
+}
+
+function userField(idp, value) {
+  const L = A();
+  return `<label class="fld"><span>${esc(L.displayName)}</span><input id="${idp}-name" maxlength="40" autocomplete="nickname" required value="${esc(S.me?.display_name || '')}"></label>
+  <label class="fld"><span>${esc(L.username)}</span><span class="uwrap"><i aria-hidden="true">@</i><input id="${idp}-user" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required value="${esc(value || '')}"></span></label>
+  <p class="muted small" id="${idp}-ustat" aria-live="polite">${esc(L.usernameHint)}</p>`;
+}
+// Live username check: format first, then the server (debounced). Returns a function giving the last verdict.
+function wireUsername(idp) {
+  const L = A(), inp = $(`#${idp}-user`), stat = $(`#${idp}-ustat`);
+  let timer = 0, verdict = { u: normUser(inp.value), ok: !!S.me?.username && normUser(inp.value) === S.me.username };
+  const check = async () => {
+    const u = normUser(inp.value);
+    if (u === S.me?.username) { verdict = { u, ok: true }; stat.textContent = L.usernameHint; stat.className = 'muted small'; return verdict; }
+    if (!okUser(u)) { verdict = { u, ok: false }; stat.textContent = u ? L.unBad : L.usernameHint; stat.className = 'muted small' + (u ? ' warn' : ''); return verdict; }
+    stat.textContent = L.unChecking; stat.className = 'muted small';
+    try {
+      const free = await api.rpc('username_available', { p_username: u });
+      if (normUser(inp.value) !== u) return verdict;
+      verdict = { u, ok: !!free };
+      stat.textContent = free ? L.unFree : L.unTaken; stat.className = 'small ' + (free ? 'okc' : 'warn');
+    } catch { verdict = { u, ok: true }; stat.textContent = ''; }   // the database still enforces uniqueness on save
+    return verdict;
+  };
+  inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(check, 350); });
+  return async () => (verdict.u === normUser(inp.value) ? verdict : check());
+}
+
+function renderSetup() {
   document.body.classList.add('onboarding');
   $('#nav').innerHTML = ''; $('#rail').innerHTML = '';
-  const inside = api.signedIn();
-  const p = S.draft || { date: '', time: '', unknown: false };
-  const npos = positions(new Date());
-  const osky = { pos: npos, phase: moonPhase(new Date()).angle, hero: 'Moon', natal: null, home: rotFor(npos.Moon.lon) };
-  $('#main').dataset.view = 'onb';
-  $('#main').innerHTML = `
-  <section class="onb">
-    <div class="instrument onb-dial" id="dial" tabindex="0" role="slider" aria-label="${esc(t().dialLabel)}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><svg viewBox="-212 -212 424 424" aria-hidden="true">${dialSVG({ ...osky, rot: osky.home, uid: 'onb' })}</svg>${dialFace(dayDate())}</div>
+  const L = A();
+  if (!AV) AV = avatarDraft();
+  const p = S.profile || S.draft || { date: '', time: '', unknown: false };
+  const main = $('#main');
+  main.dataset.view = 'setup';
+  main.innerHTML = `
+  <section class="onb setup">
     <div class="langs">${langSwitch()}</div>
-    <h1>${esc(inside ? A().needBirthTitle : t().onboardTitle)}</h1>
-    <p class="lede">${esc(inside ? A().needBirthSub : t().onboardSub)}</p>
-    <form id="onb" class="card form" novalidate>
+    <h1>${esc(L.setupTitle)}</h1>
+    <p class="lede">${esc(L.setupSub)}</p>
+    <form id="setup" class="card form" novalidate>
+      ${avatarBlock('s')}
+      ${userField('s', S.me?.username || '')}
+      <hr class="rule">
       ${birthForm(p, 'o')}
-      <p class="pf-warn need" id="onbErr" hidden></p>
-      <button class="btn primary" type="submit">${esc(inside ? t().begin : A().cont)}</button>
-      ${inside ? `<button class="btn ghost" type="button" id="signOutO">${esc(A().signOut)}</button>` : `<button class="btn ghost" type="button" id="haveAcc">${esc(A().haveAccount)}</button>`}
+      <p class="pf-warn need" id="setupErr" hidden></p>
+      <button class="btn primary" type="submit">${esc(L.complete)}</button>
+      <button class="btn ghost" type="button" id="signOutO">${esc(L.signOut)}</button>
     </form>
   </section>`;
-  wireUnknown('o', S.draft); wireLang(); wireDial($('#dial'), osky);
-  $('#onb').addEventListener('submit', async e => {
+  wireLang(); wireAvatar('s'); wireUnknown('o', p);
+  const verdict = wireUsername('s');
+  $('#signOutO').addEventListener('click', doSignOut);
+  $('#setup').addEventListener('submit', async e => {
     e.preventDefault();
+    const name = $('#s-name').value.trim();
+    if (!name) { $('#s-name').focus(); return showErr('#setupErr', L.nameNeeded); }
+    const v = await verdict();
+    if (!v.ok) { $('#s-user').focus(); return showErr('#setupErr', okUser(v.u) ? L.unTaken : L.unBad); }
     const b = await readBirthFull('o');
     if (!b) return;
-    S.draft = { ...b }; save();
-    if (!inside) { V.auth = 'up'; scrollTo(0, 0); return renderAuth(); }
-    const btn = e.submitter || $('#onb .btn.primary'); btn.disabled = true; btn.textContent = A().saving;
-    try { await sync(); scrollTo(0, 0); route(); }
-    catch (err) { console.error(err); btn.disabled = false; btn.textContent = t().begin; showErr('#onbErr', err); }
+    const btn = e.submitter || $('#setup .btn.primary'); btn.disabled = true; btn.textContent = A().saving;
+    try {
+      const uid = await myId();
+      const row = toRow(b);
+      const [saved] = S.profile
+        ? await api.rest(`birth_data?user_id=eq.${uid}`, { method: 'PATCH', body: row, prefer: 'return=representation' })
+        : await api.rest('birth_data', { method: 'POST', body: row, prefer: 'return=representation' });
+      S.profile = fromRow(saved); S.draft = null;
+      const pic = await saveAvatar();
+      const [me] = await api.rest(`profiles?id=eq.${uid}`, { method: 'PATCH', prefer: 'return=representation',
+        body: { display_name: name, username: v.u, locale: LOCALE_OUT[S.lang], onboarded_at: new Date().toISOString(), ...pic } });
+      S.me = me; save(); chart = buildChart(S.profile); clearReadings(); AV = null;
+      scrollTo(0, 0); location.hash = '#today'; route();
+    } catch (err) {
+      console.error(err); btn.disabled = false; btn.textContent = L.complete; showErr('#setupErr', err);
+    }
   });
-  $('#haveAcc')?.addEventListener('click', () => { V.auth = 'in'; scrollTo(0, 0); renderAuth(); });
-  $('#signOutO')?.addEventListener('click', doSignOut);
 }
 
 function showErr(sel, e) {
@@ -3155,16 +3408,19 @@ function renderAuth() {
   const pwF = (ac) => `<label class="fld"><span>${esc(L.password)}</span><input id="a-pw" type="password" autocomplete="${ac}" required minlength="10" maxlength="72"></label>${ac === 'new-password' ? `<p class="muted small">${esc(L.pwHint)}</p>` : ''}`;
   const head = (h, sub) => `<h1>${esc(h)}</h1><p class="lede">${esc(sub)}</p>`;
   let body = '';
-  if (m === 'up') body = `${head(L.upTitle, L.upSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('new-password')}<p class="muted small">${esc(L.consent)}</p><p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.create)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.toIn)}</button>${S.draft ? `<button class="link" type="button" data-go="birth">${esc(L.back)}</button>` : ''}</form>`;
-  else if (m === 'in') body = `${head(L.inTitle, L.inSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('current-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.signIn)}</button><button class="link" type="button" data-go="reset">${esc(L.forgot)}</button><button class="btn ghost" type="button" data-go="${S.draft ? 'up' : 'birth'}">${esc(L.toUp)}</button></form>`;
+  if (m === 'up') body = `${head(L.upTitle, L.upSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('new-password')}<p class="muted small">${esc(L.consent)}</p><p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.create)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.toIn)}</button></form>`;
+  else if (m === 'in') body = `${head(L.inTitle, L.inSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('current-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.signIn)}</button><button class="link" type="button" data-go="reset">${esc(L.forgot)}</button><button class="btn ghost" type="button" data-go="up">${esc(L.toUp)}</button></form>`;
   else if (m === 'check') body = `${head(L.checkTitle, L.checkSub(S.email || ''))}<div class="card form"><p class="pf-warn need" id="aErr" hidden></p><button class="btn quiet" type="button" id="resend">${esc(L.resend)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.confirmedElsewhere)}</button></div>`;
   else if (m === 'reset') body = `${head(L.resetTitle, L.resetSub)}<form id="af" class="card form" novalidate>${emailF}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.sendLink)}</button><button class="link" type="button" data-go="in">${esc(L.back)}</button></form>`;
   else if (m === 'newpw') body = `${head(L.newPwTitle, '')}<form id="af" class="card form" novalidate>${pwF('new-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.savePw)}</button>${V.synced ? `<button class="link" type="button" id="pwBack">${esc(L.back)}</button>` : ''}</form>`;
-  main.innerHTML = `<section class="onb auth"><div class="langs">${langSwitch()}</div>${body}</section>`;
+  const hero = m === 'up' || m === 'in';
+  let osky = null;
+  if (hero) { const npos = positions(new Date()); osky = { pos: npos, phase: moonPhase(new Date()).angle, hero: 'Moon', natal: null, home: rotFor(npos.Moon.lon) }; }
+  main.innerHTML = `<section class="onb auth${hero ? ' welcome' : ''}">${hero ? `<div class="instrument onb-dial" id="dial" tabindex="0" role="slider" aria-label="${esc(t().dialLabel)}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><svg viewBox="-212 -212 424 424" aria-hidden="true">${dialSVG({ ...osky, rot: osky.home, uid: 'onb' })}</svg>${dialFace(dayDate())}</div>` : ''}<div class="langs">${langSwitch()}</div>${body}</section>`;
+  if (hero) wireDial($('#dial'), osky);
   wireLang();
   $('#pwBack')?.addEventListener('click', () => { V.auth = 'in'; route(); });
   main.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.go === 'birth') { V.auth = 'up'; return renderOnboarding(); }
     V.auth = b.dataset.go; renderAuth();
   }));
   if ($('#resend')) $('#resend').insertAdjacentHTML('beforebegin', '<div class="botcheck" id="rbot"></div>');
@@ -3202,7 +3458,7 @@ function renderAuth() {
       showErr('#aErr', err);
     }
   });
-  (form.querySelector('input:not([value]), input[value=""]') || form.querySelector('input'))?.focus?.({ preventScroll: true });
+  if (!hero) (form.querySelector('input:not([value]), input[value=""]') || form.querySelector('input'))?.focus?.({ preventScroll: true });
 }
 
 // Signed in: bring local and server state together, then open the app.
@@ -3216,18 +3472,17 @@ async function enter() {
 
 // One round trip per visit: who am I, my settings and my birth data. A draft typed before registering is
 // saved now (only after verification: the database refuses it otherwise).
+const ME_COLS = 'locale,house_system,notifications,display_name,username,avatar_kind,avatar_art,avatar_path,profile_visibility,chart_visibility,onboarded_at';
 async function sync() {
-  const [prof] = await api.rest('profiles?select=locale,house_system,notifications');
+  const [prof] = await api.rest(`profiles?select=${ME_COLS}`);
   const [row] = await api.rest('birth_data?select=*');
-  if (prof) { S.lang = LOCALE_IN[prof.locale] || S.lang; S.houseSystem = prof.house_system; S.notif = prof.notifications; }
-  if (row) { S.profile = fromRow(row); S.draft = null; }
-  else if (S.draft) {
-    const [saved] = await api.rest('birth_data', { method: 'POST', body: toRow(S.draft), prefer: 'return=representation' });
-    S.profile = fromRow(saved); S.draft = null;
-    await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', body: { locale: LOCALE_OUT[S.lang], onboarded_at: new Date().toISOString() } });
-  } else S.profile = null;
+  if (prof) { S.me = prof; S.lang = LOCALE_IN[prof.locale] || S.lang; S.houseSystem = prof.house_system; S.notif = prof.notifications; }
+  S.profile = row ? fromRow(row) : null;
+  if (row) S.draft = null;
   save();
   chart = S.profile ? buildChart(S.profile) : null;
+  V.avatarUrl = '';
+  if (prof?.avatar_kind === 'upload') { try { V.avatarUrl = await api.avatarUrl(await myId()); } catch (e) { console.warn(e); } }
   V.synced = true;
   clearReadings();
 }
@@ -3236,8 +3491,8 @@ async function myId() { return api.session()?.user?.id || (await api.loadUser())
 
 async function doSignOut() {
   await api.signOut();
-  S = { lang: S.lang, draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
-  save(); chart = null; clearReadings(); V.synced = false; V.auth = 'in';
+  S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
+  save(); chart = null; clearReadings(); V.synced = false; V.auth = 'in'; V.avatarUrl = ''; AV = null;
   location.hash = ''; route();
 }
 
@@ -3710,55 +3965,105 @@ function renderSky(main) {
 
 // ---------- You ----------
 function renderYou(main) {
-  const L = t(), p = S.profile;
+  const L = t(), AL = A(), p = S.profile, me = S.me || {}, n = N();
   const used = chart.houses?.system;
+  if (!AV) AV = avatarDraft();
+  const big = [['Sun', L.sunSign], ['Moon', L.moonSign]];
+  if (chart.timeKnown && !chart.anglesUncertain) big.push(['Asc', L.rising]);
+  const seg = (name, cur, opts, disabled) => `<div class="seg wide" role="radiogroup" data-seg="${name}">${opts.map(([k, v]) => `<button type="button" data-v="${k}" class="${cur === k ? 'cur' : ''}" ${disabled ? 'disabled' : ''}>${esc(v)}</button>`).join('')}</div>`;
   main.innerHTML = `
   <section class="youv">
-    <header class="chead"><h1>${esc(L.you)}</h1><div class="chips">${demoBadge()}</div></header>
+    <header class="youhead">
+      <button type="button" class="youav" id="youAv" aria-label="${esc(AL.picture)}">${avatarHTML(me, { size: 88, url: V.avatarUrl, lang: S.lang })}</button>
+      <div><h1>${esc(me.display_name || '')}</h1><p class="handle">@${esc(me.username || '')}</p></div>
+    </header>
+    <div class="big3 youb3" aria-label="${esc(AL.bigThree)}">${big.map(([k, lab]) => {
+      const lon = chart.points[k];
+      const unsure = k === 'Moon' && !chart.timeKnown && chart.moonRange && signOf(chart.moonRange[0]) !== signOf(chart.moonRange[1]);
+      return `<a class="b3" href="#chart"><span class="b3g">${k === 'Asc' ? SIGN_GLYPH[signOf(lon)] + VS : GLYPH[k] + VS}</span><span class="b3l">${esc(lab)}</span><span class="b3s">${esc(n.sign[signOf(lon)])}${unsure ? ' ?' : ''}</span></a>`;
+    }).join('')}</div>
     <div class="yougrid">
-      <form id="prof" class="card form">
-        <p class="label">${esc(L.profile)}</p>
+      <form id="pers" class="card form" novalidate>
+        <p class="label">${esc(AL.personal)}</p>
+        <div id="avslot">${avatarBlock('y')}</div>
+        ${userField('y', me.username)}
+        <label class="fld"><span>${esc(AL.emailLabel)}</span><input type="email" value="${esc(api.session()?.user?.email || S.email || '')}" readonly aria-readonly="true"></label>
+        <p class="muted small">${esc(AL.emailNote)}</p>
+        <p class="pf-warn need" id="persErr" hidden></p>
+        <button class="btn primary" type="submit">${esc(AL.savePersonal)}</button>
+      </form>
+      <form id="prof" class="card form" novalidate>
+        <p class="label">${esc(AL.birthChart)}</p>
         ${birthForm(p, 'y')}
         <p class="muted small">${esc(chart.place[0])} · ${chart.place[2].toFixed(2)}°, ${chart.place[3].toFixed(2)}° · ${esc(chart.place[4])} (${esc(chart.offset)}) · UTC ${esc(chart.utc.toISOString().slice(0, 16).replace('T', ' '))}</p>
-        <p class="pf-warn need" id="yErr" hidden></p>
-        <button class="btn primary" type="submit">${esc(L.save)}</button>
-      </form>
-      <div class="card form account">
-        <p class="label">${esc(A().account)}</p>
-        <p class="small">${esc(A().signedInAs(api.session()?.user?.email || S.email || ''))}</p>
-        <button class="btn quiet" type="button" id="exportBtn">${esc(A().exportData)}</button>
-        <button class="btn quiet" type="button" id="pwBtn">${esc(A().changePw)}</button>
-        <button class="btn quiet" type="button" id="outBtn">${esc(A().signOut)}</button>
-        <button class="link danger" type="button" id="delBtn">${esc(A().deleteAcc)}</button>
-      </div>
-      <div class="card form">
-        <p class="label">${esc(L.language)}</p>${langSwitch()}
-        <p class="label">${esc(L.notifications)}</p>
-        <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
-        <p class="muted small">${esc(L.notifNote)}</p>
-      </div>
-      <details class="card adv" id="adv" ${V.openAdv ? 'open' : ''}>
-        <summary><span class="label">${esc(L.advanced)}</span></summary>
         <p class="label">${esc(L.houseSystem)}</p>
         <div class="systems">${['placidus', 'porphyry', 'wholesign'].map(k => `
           <label class="sys${S.houseSystem === k ? ' cur' : ''}"><input type="radio" name="hs" value="${k}" ${S.houseSystem === k ? 'checked' : ''}>
             <span><b>${esc(L.systems[k][0])}</b>${used === k ? ` <em class="inuse">${esc(L.current)}</em>` : ''}<br><span class="muted small">${esc(L.systems[k][1])}</span></span></label>`).join('')}</div>
         ${chart.houses?.fellBack ? `<p class="note">${esc(L.fallbackNote)}</p>` : ''}
         ${!chart.timeKnown ? `<p class="note">${esc(L.noTimeNote)}</p>` : ''}
-      </details>
-      <div class="lenspair">${lens(artFor(dayDate(), 'you', 0), S.lang, 'under')}${lens(artFor(dayDate(), 'you', 1), S.lang, 'aside')}</div>
+        <p class="pf-warn need" id="yErr" hidden></p>
+        <button class="btn primary" type="submit">${esc(AL.saveBirth)}</button>
+      </form>
+      <div class="card form" id="adv">
+        <p class="label">${esc(AL.preferences)}</p>
+        <p class="sublabel">${esc(L.language)}</p>${langSwitch()}
+        <p class="sublabel">${esc(L.notifications)}</p>
+        <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
+        <p class="muted small">${esc(L.notifNote)}</p>
+      </div>
+      <div class="card form">
+        <p class="label">${esc(AL.privacy)}</p>
+        <p class="sublabel">${esc(AL.profileVis)}</p>${seg('profile_visibility', me.profile_visibility || 'private', [['private', AL.visPrivate], ['public', AL.visPublic]])}
+        <p class="sublabel">${esc(AL.chartVis)}</p>${seg('chart_visibility', me.chart_visibility || 'private', [['private', AL.visPrivate], ['public', AL.visPublic]], me.profile_visibility !== 'public')}
+        ${me.profile_visibility !== 'public' ? `<p class="muted small">${esc(AL.chartNeedsProfile)}</p>` : ''}
+        <p class="muted small">${esc(AL.privacyNote)}</p>
+      </div>
+      <div class="card form account">
+        <p class="label">${esc(AL.account)}</p>
+        <button class="btn quiet" type="button" id="pwBtn">${esc(AL.changePw)}</button>
+        <button class="btn quiet" type="button" id="exportBtn">${esc(AL.exportData)}</button>
+        <button class="btn quiet" type="button" id="outBtn">${esc(AL.signOut)}</button>
+        <button class="link danger" type="button" id="delBtn">${esc(AL.deleteAcc)}</button>
+      </div>
       <details class="card aboutd" id="about">
         <summary><span class="label">${esc(L.about)}</span></summary>
         <div class="aboutbody">
-          <p class="label">${esc(L.aboutProto)}</p><p class="small">${esc(A().protoText)}</p>
+          <p class="label">${esc(L.aboutProto)}</p><p class="small">${esc(AL.protoText)}</p>
           <p class="label">${esc(L.astroLabel)}</p><p class="small">${esc(L.astroText)}</p>
-          <p class="label">${esc(L.aboutData)}</p><p class="small">${esc(A().dataText)}</p>
+          <p class="label">${esc(L.aboutData)}</p><p class="small">${esc(AL.dataText)}</p>
           <div class="credits"><p class="label">${esc(L.credits)}</p><p class="small muted">${esc(L.creditsNote)}</p>
             <ul>${CREDITS.map(([k, c]) => `<li><b>${esc(N().planet[k] || k)}</b> ${esc(c)}</li>`).join('')}${Object.keys(ART).map(k => `<li><b>${esc(artTitle(k, S.lang))}</b> ${esc(ART[k].src.startsWith('Met') ? `The Metropolitan Museum of Art, Open Access, ${ART[k].src}` : ART[k].src)} · ${esc(L.publicDomain)}</li>`).join('')}</ul></div>
         </div>
       </details>
+      ${lens(artFor(dayDate(), 'you', 1), S.lang, 'aside')}
     </div>
   </section>`;
+  wireAvatar('y');
+  const verdict = wireUsername('y');
+  $('#youAv').addEventListener('click', () => { $('#pers').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' }); });
+  $('#pers').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('#y-name').value.trim();
+    if (!name) { $('#y-name').focus(); return showErr('#persErr', AL.nameNeeded); }
+    const v = await verdict();
+    if (!v.ok) { $('#y-user').focus(); return showErr('#persErr', okUser(v.u) ? AL.unTaken : AL.unBad); }
+    const btn = e.submitter || $('#pers .btn.primary'); btn.disabled = true;
+    try {
+      const pic = await saveAvatar();
+      const [row] = await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', prefer: 'return=representation', body: { display_name: name, username: v.u, ...pic } });
+      S.me = row; save(); AV = null; render(0); toast(AL.saved);
+    } catch (err) { console.error(err); btn.disabled = false; showErr('#persErr', err); }
+  });
+  main.querySelectorAll('[data-seg] [data-v]').forEach(b => b.addEventListener('click', async () => {
+    const field = b.closest('[data-seg]').dataset.seg;
+    const patch = { [field]: b.dataset.v };
+    if (field === 'profile_visibility' && b.dataset.v === 'private') patch.chart_visibility = 'private';
+    try {
+      const [row] = await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', prefer: 'return=representation', body: patch });
+      S.me = row; save(); render(0); toast(AL.saved);
+    } catch (err) { console.error(err); toast(AL.err[errKey(err)] || AL.err.generic); }
+  }));
   V.openAdv = false;
   wireUnknown('y', p); wireLang();
   $('#prof').addEventListener('submit', async e => {
@@ -3774,7 +4079,7 @@ function renderYou(main) {
     S.notif = b.dataset.notif; save(); C.today = null; saveSettings({ notifications: S.notif }); render();
   }));
   main.querySelectorAll('input[name=hs]').forEach(r => r.addEventListener('change', async () => {
-    S.houseSystem = r.value; save(); chart = buildChart(S.profile); clearReadings(); V.openAdv = true;
+    S.houseSystem = r.value; save(); chart = buildChart(S.profile); clearReadings();
     await saveSettings({ house_system: S.houseSystem }); render(); toast(L.recalcDone);
   }));
   $('#outBtn').addEventListener('click', doSignOut);
@@ -3794,10 +4099,11 @@ function renderYou(main) {
     $('#delYes').addEventListener('click', async ev => {
       ev.target.disabled = true;
       try {
+        if (S.me?.avatar_kind === 'upload') await api.removeAvatar(await myId());
         await api.rpc('delete_my_account');
         api.dropSession();
-        S = { lang: S.lang, draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };
-        save(); chart = null; clearReadings(); V.synced = false; V.auth = 'up';
+        S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };
+        save(); chart = null; clearReadings(); V.synced = false; V.auth = 'up'; V.avatarUrl = ''; AV = null;
         closeSheet(true); location.hash = ''; route(); toast(A().deleted);
       } catch (err) { console.error(err); ev.target.disabled = false; toast(A().err[errKey(err)] || A().err.generic); }
     });
@@ -3906,6 +4212,7 @@ addEventListener('touchstart', () => { }, { passive: true });
 if (S.profile && api.signedIn()) {
   try { chart = buildChart(S.profile); } catch (e) { console.error(e); S.profile = null; }
 }
+api.keepAlive();
 addEventListener('hashchange', route);
 route();
 window.__booted = true;

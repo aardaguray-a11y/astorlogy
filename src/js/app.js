@@ -10,6 +10,7 @@ import { dialSVG, turnDial, rotFor, attachDial } from './dial.js';
 import { ART, lens, artFor, artTitle } from './art.js';
 import { cardHTML, cardLink, readCardLink, renderCard, canCopyImage, canShareFile, inAppBrowser, download } from './share.js';
 import * as api from './api.js';
+import { AVATAR_KEYS, randomArt, avatarHTML, cleanImage } from './avatar.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -80,7 +81,7 @@ function fromRow(r) {
   if (r.clock) tz.clock = CLOCK_IN[r.clock];
   if (r.clock === 'unsure' && r.alt_utc_moment) tz.alt = { clock: 'local', utc: new Date(r.alt_utc_moment).toISOString(), offset: r.alt_offset_sec };
   return {
-    date: r.birth_date, time: unknown ? '' : String(r.birth_time).slice(0, 5), unknown,
+    date: String(r.birth_date).slice(0, 10), time: unknown ? '' : String(r.birth_time).slice(0, 5), unknown,
     place: { name: r.place_name, detail: r.place_detail || '', cc: r.country_code || '', lat: +r.latitude, lon: +r.longitude, kind: r.place_kind || 'place', source: r.place_source || 'coords', zone: r.zone },
     utc: new Date(r.utc_moment).toISOString(), offset: r.utc_offset_sec, tz
   };
@@ -121,7 +122,7 @@ function route() {
   if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
   V.tab = TABS.includes(h) ? h : 'today';
   if (!api.signedIn()) {
-    if (V.auth === 'newpw' || (V.auth === 'up' && !S.draft)) { V.auth = 'up'; return renderOnboarding(); }
+    if (V.auth === 'newpw') V.auth = 'up';
     return renderAuth();
   }
   if (V.auth === 'newpw') return renderAuth();
@@ -133,7 +134,7 @@ function route() {
       loadingScreen(e);
     });
   }
-  if (!S.profile) return renderOnboarding();
+  if (!S.profile || !S.me?.onboarded_at) return renderSetup();
   document.body.classList.remove('onboarding');
   renderNav();
   render();
@@ -190,41 +191,142 @@ function wireUnknown(idp, p) {
   wirePlaceField(idp, { lang: S.lang, place: placeOf(p), choice: p?.tz?.choice, manual: p?.tz?.manual, confirmed: p?.tz?.confirmed, clock: p?.tz?.clock });
 }
 
-// Birth details first (kept on this device), then the account. Signed in without birth data: saved straight away.
-function renderOnboarding() {
+// ---------- Profile setup: one page after the email is confirmed ----------
+// Picture, name, username and birth details, with a single button. Nothing is skippable that the app needs.
+const UN_RE = /^[a-z0-9_][a-z0-9_.]{1,18}[a-z0-9_]$/;
+const normUser = v => String(v || '').trim().toLowerCase().replace(/^@/, '');
+const okUser = u => UN_RE.test(u) && !u.includes('..');
+
+// The avatar being edited (setup and You share it): { kind, art, blob, url }.
+let AV = null;
+function avatarDraft() {
+  const me = S.me || {};
+  return { kind: me.avatar_kind || 'art', art: me.avatar_art || randomArt(), blob: null, url: V.avatarUrl || '' };
+}
+function avatarBlock(idp) {
+  const L = A();
+  const shown = AV.kind === 'upload' ? { avatar_kind: 'upload' } : { avatar_kind: 'art', avatar_art: AV.art };
+  return `<div class="avpick" id="${idp}-av">
+    <button type="button" class="avbig" id="${idp}-avbtn" aria-label="${esc(L.browse)}">${avatarHTML(shown, { size: 112, url: AV.url, lang: S.lang })}</button>
+    <div class="avacts">
+      <button type="button" class="btn quiet sm" data-av="shuffle">${esc(L.shuffle)}</button>
+      <button type="button" class="btn quiet sm" data-av="browse">${esc(L.browse)}</button>
+      <label class="btn quiet sm upl">${esc(L.upload)}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" data-av="file" hidden></label>
+      ${AV.kind === 'upload' ? `<button type="button" class="link" data-av="art">${esc(L.useArt)}</button>` : ''}
+    </div>
+    <p class="muted small avnote" id="${idp}-avmsg">${AV.kind === 'upload' ? esc(L.photoNote) : ''}</p>
+  </div>`;
+}
+function wireAvatar(idp, onChange) {
+  const L = A(), box = $(`#${idp}-av`);
+  const redraw = () => { box.outerHTML = avatarBlock(idp); wireAvatar(idp, onChange); onChange && onChange(); };
+  box.querySelector('[data-av=shuffle]').addEventListener('click', () => { AV = { ...AV, kind: 'art', art: randomArt(AV.art), blob: null }; redraw(); });
+  const browse = () => openSheet(`<h2>${esc(L.browseTitle)}</h2><div class="avgrid">${AVATAR_KEYS.map(k => `<button type="button" data-k="${k}" class="${AV.kind === 'art' && AV.art === k ? 'cur' : ''}">${avatarHTML({ avatar_kind: 'art', avatar_art: k }, { size: 72, lang: S.lang })}</button>`).join('')}</div>`);
+  box.querySelector('[data-av=browse]').addEventListener('click', () => {
+    browse();
+    $('#sheetBody').querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { AV = { ...AV, kind: 'art', art: b.dataset.k, blob: null }; closeSheet(); redraw(); }));
+  });
+  $(`#${idp}-avbtn`).addEventListener('click', () => box.querySelector('[data-av=browse]').click());
+  box.querySelector('[data-av=art]')?.addEventListener('click', () => { AV = { ...AV, kind: 'art', blob: null }; redraw(); });
+  box.querySelector('[data-av=file]').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $(`#${idp}-avmsg`).textContent = L.uploading;
+    try { const blob = await cleanImage(f); AV = { ...AV, kind: 'upload', blob, url: URL.createObjectURL(blob) }; redraw(); }
+    catch (err) { $(`#${idp}-avmsg`).textContent = err.message === 'too_big' ? L.imgBig : L.imgBad; }
+  });
+}
+// Saves the picture choice; uploads first so the profile never points at a missing file.
+async function saveAvatar() {
+  const uid = await myId();
+  if (AV.kind === 'upload' && AV.blob) {
+    await api.uploadAvatar(uid, AV.blob);
+    V.avatarUrl = AV.url; AV.blob = null;
+    return { avatar_kind: 'upload', avatar_path: `${uid}/avatar`, avatar_art: AV.art };
+  }
+  if (AV.kind === 'upload') return {};
+  const wasUpload = S.me?.avatar_kind === 'upload';
+  if (wasUpload) { api.removeAvatar(uid).catch(() => { }); V.avatarUrl = ''; }
+  return { avatar_kind: 'art', avatar_art: AV.art };
+}
+
+function userField(idp, value) {
+  const L = A();
+  return `<label class="fld"><span>${esc(L.displayName)}</span><input id="${idp}-name" maxlength="40" autocomplete="nickname" required value="${esc(S.me?.display_name || '')}"></label>
+  <label class="fld"><span>${esc(L.username)}</span><span class="uwrap"><i aria-hidden="true">@</i><input id="${idp}-user" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required value="${esc(value || '')}"></span></label>
+  <p class="muted small" id="${idp}-ustat" aria-live="polite">${esc(L.usernameHint)}</p>`;
+}
+// Live username check: format first, then the server (debounced). Returns a function giving the last verdict.
+function wireUsername(idp) {
+  const L = A(), inp = $(`#${idp}-user`), stat = $(`#${idp}-ustat`);
+  let timer = 0, verdict = { u: normUser(inp.value), ok: !!S.me?.username && normUser(inp.value) === S.me.username };
+  const check = async () => {
+    const u = normUser(inp.value);
+    if (u === S.me?.username) { verdict = { u, ok: true }; stat.textContent = L.usernameHint; stat.className = 'muted small'; return verdict; }
+    if (!okUser(u)) { verdict = { u, ok: false }; stat.textContent = u ? L.unBad : L.usernameHint; stat.className = 'muted small' + (u ? ' warn' : ''); return verdict; }
+    stat.textContent = L.unChecking; stat.className = 'muted small';
+    try {
+      const free = await api.rpc('username_available', { p_username: u });
+      if (normUser(inp.value) !== u) return verdict;
+      verdict = { u, ok: !!free };
+      stat.textContent = free ? L.unFree : L.unTaken; stat.className = 'small ' + (free ? 'okc' : 'warn');
+    } catch { verdict = { u, ok: true }; stat.textContent = ''; }   // the database still enforces uniqueness on save
+    return verdict;
+  };
+  inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(check, 350); });
+  return async () => (verdict.u === normUser(inp.value) ? verdict : check());
+}
+
+function renderSetup() {
   document.body.classList.add('onboarding');
   $('#nav').innerHTML = ''; $('#rail').innerHTML = '';
-  const inside = api.signedIn();
-  const p = S.draft || { date: '', time: '', unknown: false };
-  const npos = positions(new Date());
-  const osky = { pos: npos, phase: moonPhase(new Date()).angle, hero: 'Moon', natal: null, home: rotFor(npos.Moon.lon) };
-  $('#main').dataset.view = 'onb';
-  $('#main').innerHTML = `
-  <section class="onb">
-    <div class="instrument onb-dial" id="dial" tabindex="0" role="slider" aria-label="${esc(t().dialLabel)}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><svg viewBox="-212 -212 424 424" aria-hidden="true">${dialSVG({ ...osky, rot: osky.home, uid: 'onb' })}</svg>${dialFace(dayDate())}</div>
+  const L = A();
+  if (!AV) AV = avatarDraft();
+  const p = S.profile || S.draft || { date: '', time: '', unknown: false };
+  const main = $('#main');
+  main.dataset.view = 'setup';
+  main.innerHTML = `
+  <section class="onb setup">
     <div class="langs">${langSwitch()}</div>
-    <h1>${esc(inside ? A().needBirthTitle : t().onboardTitle)}</h1>
-    <p class="lede">${esc(inside ? A().needBirthSub : t().onboardSub)}</p>
-    <form id="onb" class="card form" novalidate>
+    <h1>${esc(L.setupTitle)}</h1>
+    <p class="lede">${esc(L.setupSub)}</p>
+    <form id="setup" class="card form" novalidate>
+      ${avatarBlock('s')}
+      ${userField('s', S.me?.username || '')}
+      <hr class="rule">
       ${birthForm(p, 'o')}
-      <p class="pf-warn need" id="onbErr" hidden></p>
-      <button class="btn primary" type="submit">${esc(inside ? t().begin : A().cont)}</button>
-      ${inside ? `<button class="btn ghost" type="button" id="signOutO">${esc(A().signOut)}</button>` : `<button class="btn ghost" type="button" id="haveAcc">${esc(A().haveAccount)}</button>`}
+      <p class="pf-warn need" id="setupErr" hidden></p>
+      <button class="btn primary" type="submit">${esc(L.complete)}</button>
+      <button class="btn ghost" type="button" id="signOutO">${esc(L.signOut)}</button>
     </form>
   </section>`;
-  wireUnknown('o', S.draft); wireLang(); wireDial($('#dial'), osky);
-  $('#onb').addEventListener('submit', async e => {
+  wireLang(); wireAvatar('s'); wireUnknown('o', p);
+  const verdict = wireUsername('s');
+  $('#signOutO').addEventListener('click', doSignOut);
+  $('#setup').addEventListener('submit', async e => {
     e.preventDefault();
+    const name = $('#s-name').value.trim();
+    if (!name) { $('#s-name').focus(); return showErr('#setupErr', L.nameNeeded); }
+    const v = await verdict();
+    if (!v.ok) { $('#s-user').focus(); return showErr('#setupErr', okUser(v.u) ? L.unTaken : L.unBad); }
     const b = await readBirthFull('o');
     if (!b) return;
-    S.draft = { ...b }; save();
-    if (!inside) { V.auth = 'up'; scrollTo(0, 0); return renderAuth(); }
-    const btn = e.submitter || $('#onb .btn.primary'); btn.disabled = true; btn.textContent = A().saving;
-    try { await sync(); scrollTo(0, 0); route(); }
-    catch (err) { console.error(err); btn.disabled = false; btn.textContent = t().begin; showErr('#onbErr', err); }
+    const btn = e.submitter || $('#setup .btn.primary'); btn.disabled = true; btn.textContent = A().saving;
+    try {
+      const uid = await myId();
+      const row = toRow(b);
+      const [saved] = S.profile
+        ? await api.rest(`birth_data?user_id=eq.${uid}`, { method: 'PATCH', body: row, prefer: 'return=representation' })
+        : await api.rest('birth_data', { method: 'POST', body: row, prefer: 'return=representation' });
+      S.profile = fromRow(saved); S.draft = null;
+      const pic = await saveAvatar();
+      const [me] = await api.rest(`profiles?id=eq.${uid}`, { method: 'PATCH', prefer: 'return=representation',
+        body: { display_name: name, username: v.u, locale: LOCALE_OUT[S.lang], onboarded_at: new Date().toISOString(), ...pic } });
+      S.me = me; save(); chart = buildChart(S.profile); clearReadings(); AV = null;
+      scrollTo(0, 0); location.hash = '#today'; route();
+    } catch (err) {
+      console.error(err); btn.disabled = false; btn.textContent = L.complete; showErr('#setupErr', err);
+    }
   });
-  $('#haveAcc')?.addEventListener('click', () => { V.auth = 'in'; scrollTo(0, 0); renderAuth(); });
-  $('#signOutO')?.addEventListener('click', doSignOut);
 }
 
 function showErr(sel, e) {
@@ -244,16 +346,19 @@ function renderAuth() {
   const pwF = (ac) => `<label class="fld"><span>${esc(L.password)}</span><input id="a-pw" type="password" autocomplete="${ac}" required minlength="10" maxlength="72"></label>${ac === 'new-password' ? `<p class="muted small">${esc(L.pwHint)}</p>` : ''}`;
   const head = (h, sub) => `<h1>${esc(h)}</h1><p class="lede">${esc(sub)}</p>`;
   let body = '';
-  if (m === 'up') body = `${head(L.upTitle, L.upSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('new-password')}<p class="muted small">${esc(L.consent)}</p><p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.create)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.toIn)}</button>${S.draft ? `<button class="link" type="button" data-go="birth">${esc(L.back)}</button>` : ''}</form>`;
-  else if (m === 'in') body = `${head(L.inTitle, L.inSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('current-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.signIn)}</button><button class="link" type="button" data-go="reset">${esc(L.forgot)}</button><button class="btn ghost" type="button" data-go="${S.draft ? 'up' : 'birth'}">${esc(L.toUp)}</button></form>`;
+  if (m === 'up') body = `${head(L.upTitle, L.upSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('new-password')}<p class="muted small">${esc(L.consent)}</p><p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.create)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.toIn)}</button></form>`;
+  else if (m === 'in') body = `${head(L.inTitle, L.inSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('current-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.signIn)}</button><button class="link" type="button" data-go="reset">${esc(L.forgot)}</button><button class="btn ghost" type="button" data-go="up">${esc(L.toUp)}</button></form>`;
   else if (m === 'check') body = `${head(L.checkTitle, L.checkSub(S.email || ''))}<div class="card form"><p class="pf-warn need" id="aErr" hidden></p><button class="btn quiet" type="button" id="resend">${esc(L.resend)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.confirmedElsewhere)}</button></div>`;
   else if (m === 'reset') body = `${head(L.resetTitle, L.resetSub)}<form id="af" class="card form" novalidate>${emailF}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.sendLink)}</button><button class="link" type="button" data-go="in">${esc(L.back)}</button></form>`;
   else if (m === 'newpw') body = `${head(L.newPwTitle, '')}<form id="af" class="card form" novalidate>${pwF('new-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.savePw)}</button>${V.synced ? `<button class="link" type="button" id="pwBack">${esc(L.back)}</button>` : ''}</form>`;
-  main.innerHTML = `<section class="onb auth"><div class="langs">${langSwitch()}</div>${body}</section>`;
+  const hero = m === 'up' || m === 'in';
+  let osky = null;
+  if (hero) { const npos = positions(new Date()); osky = { pos: npos, phase: moonPhase(new Date()).angle, hero: 'Moon', natal: null, home: rotFor(npos.Moon.lon) }; }
+  main.innerHTML = `<section class="onb auth${hero ? ' welcome' : ''}">${hero ? `<div class="instrument onb-dial" id="dial" tabindex="0" role="slider" aria-label="${esc(t().dialLabel)}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><svg viewBox="-212 -212 424 424" aria-hidden="true">${dialSVG({ ...osky, rot: osky.home, uid: 'onb' })}</svg>${dialFace(dayDate())}</div>` : ''}<div class="langs">${langSwitch()}</div>${body}</section>`;
+  if (hero) wireDial($('#dial'), osky);
   wireLang();
   $('#pwBack')?.addEventListener('click', () => { V.auth = 'in'; route(); });
   main.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.go === 'birth') { V.auth = 'up'; return renderOnboarding(); }
     V.auth = b.dataset.go; renderAuth();
   }));
   if ($('#resend')) $('#resend').insertAdjacentHTML('beforebegin', '<div class="botcheck" id="rbot"></div>');
@@ -291,7 +396,7 @@ function renderAuth() {
       showErr('#aErr', err);
     }
   });
-  (form.querySelector('input:not([value]), input[value=""]') || form.querySelector('input'))?.focus?.({ preventScroll: true });
+  if (!hero) (form.querySelector('input:not([value]), input[value=""]') || form.querySelector('input'))?.focus?.({ preventScroll: true });
 }
 
 // Signed in: bring local and server state together, then open the app.
@@ -305,18 +410,17 @@ async function enter() {
 
 // One round trip per visit: who am I, my settings and my birth data. A draft typed before registering is
 // saved now (only after verification: the database refuses it otherwise).
+const ME_COLS = 'locale,house_system,notifications,display_name,username,avatar_kind,avatar_art,avatar_path,profile_visibility,chart_visibility,onboarded_at';
 async function sync() {
-  const [prof] = await api.rest('profiles?select=locale,house_system,notifications');
+  const [prof] = await api.rest(`profiles?select=${ME_COLS}`);
   const [row] = await api.rest('birth_data?select=*');
-  if (prof) { S.lang = LOCALE_IN[prof.locale] || S.lang; S.houseSystem = prof.house_system; S.notif = prof.notifications; }
-  if (row) { S.profile = fromRow(row); S.draft = null; }
-  else if (S.draft) {
-    const [saved] = await api.rest('birth_data', { method: 'POST', body: toRow(S.draft), prefer: 'return=representation' });
-    S.profile = fromRow(saved); S.draft = null;
-    await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', body: { locale: LOCALE_OUT[S.lang], onboarded_at: new Date().toISOString() } });
-  } else S.profile = null;
+  if (prof) { S.me = prof; S.lang = LOCALE_IN[prof.locale] || S.lang; S.houseSystem = prof.house_system; S.notif = prof.notifications; }
+  S.profile = row ? fromRow(row) : null;
+  if (row) S.draft = null;
   save();
   chart = S.profile ? buildChart(S.profile) : null;
+  V.avatarUrl = '';
+  if (prof?.avatar_kind === 'upload') { try { V.avatarUrl = await api.avatarUrl(await myId()); } catch (e) { console.warn(e); } }
   V.synced = true;
   clearReadings();
 }
@@ -325,8 +429,8 @@ async function myId() { return api.session()?.user?.id || (await api.loadUser())
 
 async function doSignOut() {
   await api.signOut();
-  S = { lang: S.lang, draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
-  save(); chart = null; clearReadings(); V.synced = false; V.auth = 'in';
+  S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
+  save(); chart = null; clearReadings(); V.synced = false; V.auth = 'in'; V.avatarUrl = ''; AV = null;
   location.hash = ''; route();
 }
 
@@ -799,55 +903,105 @@ function renderSky(main) {
 
 // ---------- You ----------
 function renderYou(main) {
-  const L = t(), p = S.profile;
+  const L = t(), AL = A(), p = S.profile, me = S.me || {}, n = N();
   const used = chart.houses?.system;
+  if (!AV) AV = avatarDraft();
+  const big = [['Sun', L.sunSign], ['Moon', L.moonSign]];
+  if (chart.timeKnown && !chart.anglesUncertain) big.push(['Asc', L.rising]);
+  const seg = (name, cur, opts, disabled) => `<div class="seg wide" role="radiogroup" data-seg="${name}">${opts.map(([k, v]) => `<button type="button" data-v="${k}" class="${cur === k ? 'cur' : ''}" ${disabled ? 'disabled' : ''}>${esc(v)}</button>`).join('')}</div>`;
   main.innerHTML = `
   <section class="youv">
-    <header class="chead"><h1>${esc(L.you)}</h1><div class="chips">${demoBadge()}</div></header>
+    <header class="youhead">
+      <button type="button" class="youav" id="youAv" aria-label="${esc(AL.picture)}">${avatarHTML(me, { size: 88, url: V.avatarUrl, lang: S.lang })}</button>
+      <div><h1>${esc(me.display_name || '')}</h1><p class="handle">@${esc(me.username || '')}</p></div>
+    </header>
+    <div class="big3 youb3" aria-label="${esc(AL.bigThree)}">${big.map(([k, lab]) => {
+      const lon = chart.points[k];
+      const unsure = k === 'Moon' && !chart.timeKnown && chart.moonRange && signOf(chart.moonRange[0]) !== signOf(chart.moonRange[1]);
+      return `<a class="b3" href="#chart"><span class="b3g">${k === 'Asc' ? SIGN_GLYPH[signOf(lon)] + VS : GLYPH[k] + VS}</span><span class="b3l">${esc(lab)}</span><span class="b3s">${esc(n.sign[signOf(lon)])}${unsure ? ' ?' : ''}</span></a>`;
+    }).join('')}</div>
     <div class="yougrid">
-      <form id="prof" class="card form">
-        <p class="label">${esc(L.profile)}</p>
+      <form id="pers" class="card form" novalidate>
+        <p class="label">${esc(AL.personal)}</p>
+        <div id="avslot">${avatarBlock('y')}</div>
+        ${userField('y', me.username)}
+        <label class="fld"><span>${esc(AL.emailLabel)}</span><input type="email" value="${esc(api.session()?.user?.email || S.email || '')}" readonly aria-readonly="true"></label>
+        <p class="muted small">${esc(AL.emailNote)}</p>
+        <p class="pf-warn need" id="persErr" hidden></p>
+        <button class="btn primary" type="submit">${esc(AL.savePersonal)}</button>
+      </form>
+      <form id="prof" class="card form" novalidate>
+        <p class="label">${esc(AL.birthChart)}</p>
         ${birthForm(p, 'y')}
         <p class="muted small">${esc(chart.place[0])} · ${chart.place[2].toFixed(2)}°, ${chart.place[3].toFixed(2)}° · ${esc(chart.place[4])} (${esc(chart.offset)}) · UTC ${esc(chart.utc.toISOString().slice(0, 16).replace('T', ' '))}</p>
-        <p class="pf-warn need" id="yErr" hidden></p>
-        <button class="btn primary" type="submit">${esc(L.save)}</button>
-      </form>
-      <div class="card form account">
-        <p class="label">${esc(A().account)}</p>
-        <p class="small">${esc(A().signedInAs(api.session()?.user?.email || S.email || ''))}</p>
-        <button class="btn quiet" type="button" id="exportBtn">${esc(A().exportData)}</button>
-        <button class="btn quiet" type="button" id="pwBtn">${esc(A().changePw)}</button>
-        <button class="btn quiet" type="button" id="outBtn">${esc(A().signOut)}</button>
-        <button class="link danger" type="button" id="delBtn">${esc(A().deleteAcc)}</button>
-      </div>
-      <div class="card form">
-        <p class="label">${esc(L.language)}</p>${langSwitch()}
-        <p class="label">${esc(L.notifications)}</p>
-        <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
-        <p class="muted small">${esc(L.notifNote)}</p>
-      </div>
-      <details class="card adv" id="adv" ${V.openAdv ? 'open' : ''}>
-        <summary><span class="label">${esc(L.advanced)}</span></summary>
         <p class="label">${esc(L.houseSystem)}</p>
         <div class="systems">${['placidus', 'porphyry', 'wholesign'].map(k => `
           <label class="sys${S.houseSystem === k ? ' cur' : ''}"><input type="radio" name="hs" value="${k}" ${S.houseSystem === k ? 'checked' : ''}>
             <span><b>${esc(L.systems[k][0])}</b>${used === k ? ` <em class="inuse">${esc(L.current)}</em>` : ''}<br><span class="muted small">${esc(L.systems[k][1])}</span></span></label>`).join('')}</div>
         ${chart.houses?.fellBack ? `<p class="note">${esc(L.fallbackNote)}</p>` : ''}
         ${!chart.timeKnown ? `<p class="note">${esc(L.noTimeNote)}</p>` : ''}
-      </details>
-      <div class="lenspair">${lens(artFor(dayDate(), 'you', 0), S.lang, 'under')}${lens(artFor(dayDate(), 'you', 1), S.lang, 'aside')}</div>
+        <p class="pf-warn need" id="yErr" hidden></p>
+        <button class="btn primary" type="submit">${esc(AL.saveBirth)}</button>
+      </form>
+      <div class="card form" id="adv">
+        <p class="label">${esc(AL.preferences)}</p>
+        <p class="sublabel">${esc(L.language)}</p>${langSwitch()}
+        <p class="sublabel">${esc(L.notifications)}</p>
+        <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
+        <p class="muted small">${esc(L.notifNote)}</p>
+      </div>
+      <div class="card form">
+        <p class="label">${esc(AL.privacy)}</p>
+        <p class="sublabel">${esc(AL.profileVis)}</p>${seg('profile_visibility', me.profile_visibility || 'private', [['private', AL.visPrivate], ['public', AL.visPublic]])}
+        <p class="sublabel">${esc(AL.chartVis)}</p>${seg('chart_visibility', me.chart_visibility || 'private', [['private', AL.visPrivate], ['public', AL.visPublic]], me.profile_visibility !== 'public')}
+        ${me.profile_visibility !== 'public' ? `<p class="muted small">${esc(AL.chartNeedsProfile)}</p>` : ''}
+        <p class="muted small">${esc(AL.privacyNote)}</p>
+      </div>
+      <div class="card form account">
+        <p class="label">${esc(AL.account)}</p>
+        <button class="btn quiet" type="button" id="pwBtn">${esc(AL.changePw)}</button>
+        <button class="btn quiet" type="button" id="exportBtn">${esc(AL.exportData)}</button>
+        <button class="btn quiet" type="button" id="outBtn">${esc(AL.signOut)}</button>
+        <button class="link danger" type="button" id="delBtn">${esc(AL.deleteAcc)}</button>
+      </div>
       <details class="card aboutd" id="about">
         <summary><span class="label">${esc(L.about)}</span></summary>
         <div class="aboutbody">
-          <p class="label">${esc(L.aboutProto)}</p><p class="small">${esc(A().protoText)}</p>
+          <p class="label">${esc(L.aboutProto)}</p><p class="small">${esc(AL.protoText)}</p>
           <p class="label">${esc(L.astroLabel)}</p><p class="small">${esc(L.astroText)}</p>
-          <p class="label">${esc(L.aboutData)}</p><p class="small">${esc(A().dataText)}</p>
+          <p class="label">${esc(L.aboutData)}</p><p class="small">${esc(AL.dataText)}</p>
           <div class="credits"><p class="label">${esc(L.credits)}</p><p class="small muted">${esc(L.creditsNote)}</p>
             <ul>${CREDITS.map(([k, c]) => `<li><b>${esc(N().planet[k] || k)}</b> ${esc(c)}</li>`).join('')}${Object.keys(ART).map(k => `<li><b>${esc(artTitle(k, S.lang))}</b> ${esc(ART[k].src.startsWith('Met') ? `The Metropolitan Museum of Art, Open Access, ${ART[k].src}` : ART[k].src)} · ${esc(L.publicDomain)}</li>`).join('')}</ul></div>
         </div>
       </details>
+      ${lens(artFor(dayDate(), 'you', 1), S.lang, 'aside')}
     </div>
   </section>`;
+  wireAvatar('y');
+  const verdict = wireUsername('y');
+  $('#youAv').addEventListener('click', () => { $('#pers').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' }); });
+  $('#pers').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('#y-name').value.trim();
+    if (!name) { $('#y-name').focus(); return showErr('#persErr', AL.nameNeeded); }
+    const v = await verdict();
+    if (!v.ok) { $('#y-user').focus(); return showErr('#persErr', okUser(v.u) ? AL.unTaken : AL.unBad); }
+    const btn = e.submitter || $('#pers .btn.primary'); btn.disabled = true;
+    try {
+      const pic = await saveAvatar();
+      const [row] = await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', prefer: 'return=representation', body: { display_name: name, username: v.u, ...pic } });
+      S.me = row; save(); AV = null; render(0); toast(AL.saved);
+    } catch (err) { console.error(err); btn.disabled = false; showErr('#persErr', err); }
+  });
+  main.querySelectorAll('[data-seg] [data-v]').forEach(b => b.addEventListener('click', async () => {
+    const field = b.closest('[data-seg]').dataset.seg;
+    const patch = { [field]: b.dataset.v };
+    if (field === 'profile_visibility' && b.dataset.v === 'private') patch.chart_visibility = 'private';
+    try {
+      const [row] = await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', prefer: 'return=representation', body: patch });
+      S.me = row; save(); render(0); toast(AL.saved);
+    } catch (err) { console.error(err); toast(AL.err[errKey(err)] || AL.err.generic); }
+  }));
   V.openAdv = false;
   wireUnknown('y', p); wireLang();
   $('#prof').addEventListener('submit', async e => {
@@ -863,7 +1017,7 @@ function renderYou(main) {
     S.notif = b.dataset.notif; save(); C.today = null; saveSettings({ notifications: S.notif }); render();
   }));
   main.querySelectorAll('input[name=hs]').forEach(r => r.addEventListener('change', async () => {
-    S.houseSystem = r.value; save(); chart = buildChart(S.profile); clearReadings(); V.openAdv = true;
+    S.houseSystem = r.value; save(); chart = buildChart(S.profile); clearReadings();
     await saveSettings({ house_system: S.houseSystem }); render(); toast(L.recalcDone);
   }));
   $('#outBtn').addEventListener('click', doSignOut);
@@ -883,10 +1037,11 @@ function renderYou(main) {
     $('#delYes').addEventListener('click', async ev => {
       ev.target.disabled = true;
       try {
+        if (S.me?.avatar_kind === 'upload') await api.removeAvatar(await myId());
         await api.rpc('delete_my_account');
         api.dropSession();
-        S = { lang: S.lang, draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };
-        save(); chart = null; clearReadings(); V.synced = false; V.auth = 'up';
+        S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };
+        save(); chart = null; clearReadings(); V.synced = false; V.auth = 'up'; V.avatarUrl = ''; AV = null;
         closeSheet(true); location.hash = ''; route(); toast(A().deleted);
       } catch (err) { console.error(err); ev.target.disabled = false; toast(A().err[errKey(err)] || A().err.generic); }
     });
@@ -995,6 +1150,7 @@ addEventListener('touchstart', () => { }, { passive: true });
 if (S.profile && api.signedIn()) {
   try { chart = buildChart(S.profile); } catch (e) { console.error(e); S.profile = null; }
 }
+api.keepAlive();
 addEventListener('hashchange', route);
 route();
 window.__booted = true;

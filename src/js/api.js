@@ -15,6 +15,8 @@ export class ApiError extends Error {
 
 let sess = null;
 try { sess = JSON.parse(localStorage.getItem(SKEY)); } catch { sess = null; }
+// Another tab renewed or ended the session: use its copy, so two tabs never spend the same refresh token.
+addEventListener('storage', e => { if (e.key === SKEY) { try { sess = JSON.parse(e.newValue); } catch { sess = null; } } });
 function store(s) {
   sess = s;
   try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch { }
@@ -124,6 +126,15 @@ export async function token() {
     .finally(() => { refreshing = null; });
   return refreshing;
 }
+// Keep the session fresh while the app is open and whenever it comes back to the foreground, so people stay
+// signed in across restarts. A network failure never signs anyone out; only a refused refresh token does.
+export function keepAlive() {
+  const tick = () => { if (sess && !document.hidden && sess.expires_at - 300 < Date.now() / 1000) token().catch(() => { }); };
+  addEventListener('visibilitychange', tick);
+  addEventListener('online', tick);
+  setInterval(tick, 60e3);
+  tick();
+}
 export async function loadUser() {
   const u = await call('/auth/v1/user', { method: 'GET', token: await token() });
   store({ ...sess, user: { id: u.id, email: u.email, verified: !!u.email_confirmed_at } });
@@ -139,4 +150,26 @@ export const rpc = async (fn, args = {}) => rest(`rpc/${fn}`, { method: 'POST', 
 // ---------- Readings (written on the server) ----------
 export async function engine(body) {
   return call('/functions/v1/engine', { body, token: await token() });
+}
+
+// ---------- Profile pictures (private bucket; one file per person) ----------
+const avatarPath = uid => `${uid}/avatar`;
+export async function uploadAvatar(uid, blob) {
+  let r;
+  try {
+    r = await fetch(`${API_CONFIG.url}/storage/v1/object/avatars/${avatarPath(uid)}`, {
+      method: 'POST', body: blob,
+      headers: { apikey: API_CONFIG.key, Authorization: `Bearer ${await token()}`, 'Content-Type': blob.type, 'x-upsert': 'true', 'Cache-Control': 'no-cache' }
+    });
+  } catch { throw new ApiError(0, 'network'); }
+  if (!r.ok) { let d = {}; try { d = await r.json(); } catch { } throw new ApiError(r.status, d.error || d.statusCode || 'upload', d.message); }
+  return avatarPath(uid);
+}
+export async function avatarUrl(uid) {
+  const r = await call(`/storage/v1/object/sign/avatars/${avatarPath(uid)}`, { body: { expiresIn: 3600 }, token: await token() });
+  return `${API_CONFIG.url}/storage/v1${r.signedURL || r.signedUrl}`;
+}
+export async function removeAvatar(uid) {
+  try { await call(`/storage/v1/object/avatars/${avatarPath(uid)}`, { method: 'DELETE', token: await token() }); }
+  catch (e) { if (e.status !== 404 && e.status !== 400) throw e; }
 }

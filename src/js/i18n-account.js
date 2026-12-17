@@ -2,12 +2,27 @@
 export const ACC = {
   en: {
     cont: 'Continue', haveAccount: 'I already have an account',
-    upTitle: 'Keep your sky', upSub: 'Create an account to see your readings. Your birth details stay on this device until you confirm your email.',
+    // profile setup and You
+    setupTitle: 'Your profile', setupSub: 'A few details, once. Your birth details are private and only used to calculate your chart.',
+    picture: 'Profile picture', shuffle: 'Another artwork', browse: 'Browse the collection', upload: 'Upload a photo', useArt: 'Use an artwork instead',
+    browseTitle: 'Choose an artwork', uploading: 'Preparing your photo…',
+    imgBad: 'That file isn’t an image we can read. Try a JPEG or PNG.', imgBig: 'That image is too large. Try a smaller one.',
+    photoNote: 'Photos are cropped to a square and saved without location or camera details. Only you can see them.',
+    displayName: 'Display name', username: 'Username', usernameHint: '3–20 characters: letters, numbers, dot and underscore.',
+    unChecking: 'Checking…', unFree: 'Available', unTaken: 'Already taken', unBad: 'Use 3–20 letters, numbers, dots or underscores.',
+    nameNeeded: 'Please add a display name.', complete: 'Complete profile', saved: 'Saved.',
+    personal: 'Personal information', birthChart: 'Birth chart', preferences: 'Preferences', privacy: 'Privacy',
+    emailLabel: 'Email', emailNote: 'Your email is never shown to anyone.', savePersonal: 'Save', saveBirth: 'Save and recalculate',
+    profileVis: 'Profile', chartVis: 'Chart', visPrivate: 'Private', visPublic: 'Public',
+    privacyNote: 'Everything is private by default. Social features are not open yet. When they are, a public profile shows only your name, username and picture, and a public chart only your signs. Never your email, phone or birth details.',
+    chartNeedsProfile: 'Make your profile public first.',
+    bigThree: 'Sun, Moon and Rising',
+    upTitle: 'Your sky, read properly.', upSub: 'Create an account, confirm your email, and we’ll calculate the real sky at your birth and today’s sky against it.',
     inTitle: 'Welcome back', inSub: 'Sign in to read your sky.',
     email: 'Email', password: 'Password', pwHint: 'At least 10 characters.',
     create: 'Create account', signIn: 'Sign in', toIn: 'Already registered? Sign in', toUp: 'New here? Create an account',
     forgot: 'Forgot your password?', back: 'Back',
-    consent: 'We store your birth details only to calculate your chart and readings. You can download or delete everything at any time, from You.',
+    consent: 'After you confirm your email we’ll ask for your birth details, stored only to calculate your chart and readings. You can download or delete everything at any time, from You.',
     checkTitle: 'Check your inbox', checkSub: e => `We sent a link to ${e}. Open it to confirm your address. It can take a minute.`,
     resend: 'Send the link again', resent: 'Sent. If it doesn’t arrive, check spam.', confirmedElsewhere: 'Confirmed it on another device? Sign in',
     resetTitle: 'Reset your password', resetSub: 'We’ll email you a link to choose a new one.', sendLink: 'Send link',
@@ -23,7 +38,8 @@ export const ACC = {
       network: 'No connection. Check your internet and try again.',
       generic: 'Something went wrong. Please try again.',
       badEmail: 'Enter a valid email address.', shortPw: 'Use at least 10 characters.',
-      captcha_failed: 'We couldn’t confirm you’re a person. Please try again.'
+      captcha_failed: 'We couldn’t confirm you’re a person. Please try again.',
+      taken: 'That username was just taken. Try another.'
     },
     loading: 'Reading your sky…', loadFail: 'Your reading couldn’t load.', retry: 'Try again', saving: 'Saving your birth details…',
     unavailable: 'This reading isn’t available right now.',
@@ -39,12 +55,27 @@ export const ACC = {
   },
   es: {
     cont: 'Continuar', haveAccount: 'Ya tengo cuenta',
-    upTitle: 'Guarda tu cielo', upSub: 'Crea una cuenta para ver tus lecturas. Tus datos de nacimiento se quedan en este dispositivo hasta que confirmes tu correo.',
+    // profile setup and You
+    setupTitle: 'Tu perfil', setupSub: 'Unos datos, una sola vez. Tus datos de nacimiento son privados y solo sirven para calcular tu carta.',
+    picture: 'Foto de perfil', shuffle: 'Otra obra', browse: 'Ver la colección', upload: 'Subir una foto', useArt: 'Usar una obra',
+    browseTitle: 'Elige una obra', uploading: 'Preparando tu foto…',
+    imgBad: 'No podemos leer ese archivo como imagen. Prueba con un JPEG o PNG.', imgBig: 'La imagen es demasiado grande. Prueba con otra más pequeña.',
+    photoNote: 'Las fotos se recortan en cuadrado y se guardan sin ubicación ni datos de la cámara. Solo tú puedes verlas.',
+    displayName: 'Nombre visible', username: 'Nombre de usuario', usernameHint: 'De 3 a 20 caracteres: letras, números, punto y guion bajo.',
+    unChecking: 'Comprobando…', unFree: 'Disponible', unTaken: 'Ya está en uso', unBad: 'Usa de 3 a 20 letras, números, puntos o guiones bajos.',
+    nameNeeded: 'Añade un nombre visible.', complete: 'Completar perfil', saved: 'Guardado.',
+    personal: 'Datos personales', birthChart: 'Carta natal', preferences: 'Preferencias', privacy: 'Privacidad',
+    emailLabel: 'Correo electrónico', emailNote: 'Tu correo nunca se muestra a nadie.', savePersonal: 'Guardar', saveBirth: 'Guardar y recalcular',
+    profileVis: 'Perfil', chartVis: 'Carta', visPrivate: 'Privado', visPublic: 'Público',
+    privacyNote: 'Todo es privado por defecto. Las funciones sociales aún no están abiertas. Cuando lo estén, un perfil público solo mostrará tu nombre, tu usuario y tu foto, y una carta pública solo tus signos. Nunca tu correo, tu teléfono ni tus datos de nacimiento.',
+    chartNeedsProfile: 'Primero haz público tu perfil.',
+    bigThree: 'Sol, Luna y Ascendente',
+    upTitle: 'Tu cielo, bien leído.', upSub: 'Crea una cuenta, confirma tu correo y calcularemos el cielo real de tu nacimiento y el de hoy frente a él.',
     inTitle: 'Hola de nuevo', inSub: 'Entra para leer tu cielo.',
     email: 'Correo electrónico', password: 'Contraseña', pwHint: 'Mínimo 10 caracteres.',
     create: 'Crear cuenta', signIn: 'Entrar', toIn: '¿Ya tienes cuenta? Entra', toUp: '¿Eres nuevo? Crea una cuenta',
     forgot: '¿Has olvidado la contraseña?', back: 'Volver',
-    consent: 'Guardamos tus datos de nacimiento solo para calcular tu carta y tus lecturas. Puedes descargarlo o borrarlo todo cuando quieras, desde Tú.',
+    consent: 'Cuando confirmes tu correo te pediremos tus datos de nacimiento, que guardamos solo para calcular tu carta y tus lecturas. Puedes descargarlo o borrarlo todo cuando quieras, desde Tú.',
     checkTitle: 'Mira tu correo', checkSub: e => `Te hemos enviado un enlace a ${e}. Ábrelo para confirmar tu dirección. Puede tardar un minuto.`,
     resend: 'Enviar el enlace otra vez', resent: 'Enviado. Si no llega, mira en spam.', confirmedElsewhere: '¿Lo has confirmado en otro dispositivo? Entra',
     resetTitle: 'Restablecer la contraseña', resetSub: 'Te mandaremos un enlace para elegir una nueva.', sendLink: 'Enviar enlace',
@@ -60,7 +91,8 @@ export const ACC = {
       network: 'Sin conexión. Revisa tu internet y vuelve a probar.',
       generic: 'Algo ha fallado. Vuelve a intentarlo.',
       badEmail: 'Escribe un correo válido.', shortPw: 'Usa al menos 10 caracteres.',
-      captcha_failed: 'No hemos podido comprobar que eres una persona. Vuelve a intentarlo.'
+      captcha_failed: 'No hemos podido comprobar que eres una persona. Vuelve a intentarlo.',
+      taken: 'Ese nombre de usuario acaba de ocuparse. Prueba con otro.'
     },
     loading: 'Leyendo tu cielo…', loadFail: 'No se ha podido cargar tu lectura.', retry: 'Reintentar', saving: 'Guardando tus datos de nacimiento…',
     unavailable: 'Esta lectura no está disponible ahora mismo.',
@@ -82,6 +114,7 @@ export function errKey(e) {
   if (e?.status === 0 || c === 'network') return 'network';
   if (e?.status === 429 || /rate_limit/.test(c)) return 'rate';
   if (/captcha/.test(c)) return 'captcha_failed';
+  if (c === '23505') return 'taken';
   if (['invalid_credentials', 'email_not_confirmed', 'weak_password', 'user_already_exists', 'email_exists'].includes(c)) return c === 'email_exists' ? 'user_already_exists' : c;
   if (c === 'invalid_grant' || /invalid login/i.test(e?.message || '')) return 'invalid_credentials';
   return 'generic';
