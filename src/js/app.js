@@ -12,6 +12,7 @@ import { cardHTML, cardLink, readCardLink, renderCard, canCopyImage, canShareFil
 import * as api from './api.js';
 import { AVATAR_KEYS, randomArt, avatarHTML, cleanImage } from './avatar.js';
 import { FR } from './i18n-friends.js';
+import * as push from './push.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -138,6 +139,7 @@ function takeInviteLink() {
 function route() {
   takeEmailLink();
   takeInviteLink();
+  takeMomentLink();
   const h = location.hash.slice(1);
   if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
   V.tab = TABS.includes(h) ? h : 'today';
@@ -159,6 +161,7 @@ function route() {
   document.body.classList.remove('onboarding');
   renderNav();
   render();
+  if (V.moment) openMoment(V.moment);
 }
 
 function loadingScreen(err) {
@@ -445,6 +448,7 @@ async function sync() {
   if (prof?.avatar_kind === 'upload') { try { V.avatarUrl = await api.avatarUrl(await myId()); } catch (e) { console.warn(e); } }
   V.synced = true;
   clearReadings(); clearFriends();
+  if (prof?.onboarded_at) refreshPush();
   // Requests waiting for you show as a dot on Together.
   if (prof?.onboarded_at) loadFriends().then(() => { if (V.synced && document.body.classList.contains('onboarding') === false) renderNav(); }, () => { });
 }
@@ -452,6 +456,7 @@ async function sync() {
 async function myId() { return api.session()?.user?.id || (await api.loadUser()).id; }
 
 async function doSignOut() {
+  await push.unregister();
   await api.signOut();
   S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
   save(); chart = null; clearReadings(); clearFriends(); FD.pics.clear(); INV = null; V.who = null; V.synced = false; V.auth = 'in'; V.avatarUrl = ''; AV = null;
@@ -540,7 +545,6 @@ function renderToday(main) {
   const R = C.today.data;
   const g = V.softer && R.softer ? { ...R.softer } : { headline: R.headline, sky: R.sky, between: R.between, register: R.register, top: R.top };
   g.longView = R.long_view || {};
-  const ms = R.moments || [];
   const dateStr = new Intl.DateTimeFormat(S.lang === 'en' ? 'en-GB' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(day).replace(/^./, c => c.toUpperCase());
   const sunSign = signOf(chart.points.Sun);
   const L = t();
@@ -570,7 +574,7 @@ function renderToday(main) {
           <button class="btn quiet" id="notToday" ${V.softer ? 'disabled' : ''}>${esc(L.notToday)}</button>
         </div>
         <article class="private">
-          <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(L.between)} <span class="muted">· ${esc(L.privateOnly)}</span></p>
+          <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(L.between)}</p>
           <p class="btl">${esc(g.between)}</p>
           <button class="link" id="report">${esc(L.report)}</button>
         </article>
@@ -580,11 +584,7 @@ function renderToday(main) {
     </div>
     <aside class="side">
       ${[g.longView.year, g.longView.month, g.longView.week].some(Boolean) ? `<div class="card season"><p class="label">${esc(L.season)}</p>${[g.longView.year, g.longView.month, g.longView.week].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
-      ${ms.length ? `<div class="card moments-card">
-        <p class="label">${esc(L.moments)}</p>
-        <ol class="moments">${ms.map(m => `<li class="moment"><time>${esc(m.time)}</time><div class="notif"><p class="nt">${esc(m.text)}</p><p class="ns">${esc(m.sky)}</p></div></li>`).join('')}</ol>
-        <p class="fine">${esc(L.momentsNote)}</p>
-      </div>` : ''}
+      ${pushInviteHTML()}
     </aside>
   </section>`;
   // The lens drifts a little as the sky turns, like an eyepiece over a print.
@@ -593,7 +593,61 @@ function renderToday(main) {
   $('#shareBtn').addEventListener('click', () => openShare(g, day, sunSign, sky));
   $('#notToday').addEventListener('click', () => { V.softer = true; render(); toast(L.notTodayDone); });
   $('#report').addEventListener('click', () => toast(L.reported));
+  wirePushInvite(main);
 }
+
+// ---------- Moments (push notifications) ----------
+// A quiet invitation on Today, once, while notifications are possible but not yet allowed on this device.
+// It never says when, how many or what: those stay on the server until a moment is delivered.
+function pushInviteHTML() {
+  if (S.notif !== 'all' || S.pushLater || push.state() !== 'ask') return '';
+  const AL = A();
+  return `<div class="card pushcard" id="pushCard"><p class="label">${esc(AL.pushTitle)}</p><p>${esc(AL.pushInvite)}</p>
+    <div class="actions"><button class="btn primary" type="button" id="pushOn">${esc(AL.pushTurnOn)}</button><button class="btn quiet" type="button" id="pushLater">${esc(AL.pushLater)}</button></div></div>`;
+}
+function wirePushInvite(root) {
+  root.querySelector('#pushOn')?.addEventListener('click', async () => { await turnOnPush(); render(); });
+  root.querySelector('#pushLater')?.addEventListener('click', () => { S.pushLater = true; save(); root.querySelector('#pushCard')?.remove(); });
+}
+async function turnOnPush() {
+  try { const r = await push.enable(); if (r === 'on') toast(A().pushOn); else if (r === 'denied') toast(A().pushDenied); }
+  catch (e) { console.error(e); toast(A().pushFailed); }
+}
+function pushStatusHTML() {
+  const AL = A(), st = push.state();
+  if (S.notif !== 'all') return '';
+  if (st === 'on') return `<p class="muted small">${esc(AL.pushOn)}</p>`;
+  if (st === 'ask') return `<button class="btn quiet" type="button" id="pushOnYou">${esc(AL.pushTurnOn)}</button>`;
+  return `<p class="muted small">${esc({ denied: AL.pushDenied, install: AL.pushInstall, unsupported: AL.pushUnsupported }[st])}</p>`;
+}
+// Keeps this device registered (picks up rotated subscriptions). Silent: never prompts.
+function refreshPush() {
+  if (api.signedIn() && S.notif === 'all' && push.state() === 'on') push.register().catch(e => console.warn(e));
+}
+
+// A tapped notification: #moment=<id>. Only a moment the server already delivered can be opened.
+const MOMENT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function takeMomentLink() {
+  const h = location.hash.slice(1);
+  if (!h.startsWith('moment=')) return;
+  const id = h.slice(7);
+  if (MOMENT_RE.test(id)) V.moment = id;
+  history.replaceState(null, '', location.pathname + location.search + '#today');
+}
+async function openMoment(id) {
+  V.moment = null;
+  let m;
+  try { m = await api.engine({ action: 'moment', id }); }
+  catch (e) { console.warn(e); toast(e.status === 404 ? A().momentGone : (A().err[errKey(e)] || A().err.generic)); return; }
+  openSheet(`<article class="momentv reg-${esc(m.register || '')}">
+    <p class="label">${esc(A().momentLabel)}</p>
+    <h2 class="headline">${esc(m.title)}</h2>
+    <p class="mvoice">${esc(m.body)}</p>
+    <p class="skynote"><span class="label">${esc(t().skyNote)}</span><span>${esc(m.sky)}</span></p>
+    <p class="btl">${esc(m.reading)}</p>
+  </article>`);
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.moment && MOMENT_RE.test(e.data.moment)) { V.moment = e.data.moment; route(); } });
 
 const ASPG = { conj: '☌', sex: '⚹', sq: '□', tri: '△', opp: '☍' };
 const aspectGlyph = k => ASPG[k] + VS;
@@ -1069,7 +1123,7 @@ function friendBody(f) {
   V._syn = syn; V._text = text;
   const theme = (k, list = []) => `<div class="card theme"><p class="label">${esc(L[k])}</p>${list.length ? list.map(a => `<button class="tline" data-syn="${syn.indexOf(a)}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span>${esc(text(a).personal)}</span></button>`).join('') : `<p class="muted">${esc(L.noneHere)}</p>`}</div>`;
   const dfmt = d => new Intl.DateTimeFormat(S.lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
-  const priv = label => `<p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(label)} <span class="muted">· ${esc(L.privateOnly)}</span></p>`;
+  const priv = label => `<p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(label)}</p>`;
   return `${head}
     <div class="glance pair reg-${esc(td.register || 'steady')}">
       <p class="label">${esc(FL.todayTogether)}</p>
@@ -1186,7 +1240,7 @@ function partnerBody(P) {
       <p class="label">${esc(L.headline)}</p>
       <h1 class="headline">${esc(g.headline)}</h1>
       <p class="skynote"><span class="label">${esc(L.skyNote)}</span><span>${esc(g.sky)}</span></p>
-      <article class="private"><p class="label">${esc(L.between)} <span class="muted">· ${esc(L.privateOnly)}</span></p><p class="btl">${esc(g.between)}</p></article>
+      <article class="private"><p class="label">${esc(L.between)}</p><p class="btl">${esc(g.between)}</p></article>
       <p class="demo-note">${esc(L.noScore)}</p>
     </div>
     <div class="themes">${theme('talk', th.talk)}${theme('clash', th.clash)}${theme('bond', th.bond)}</div>
@@ -1293,6 +1347,7 @@ function renderYou(main) {
         <p class="sublabel">${esc(L.notifications)}</p>
         <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
         <p class="muted small">${esc(L.notifNote)}</p>
+        <div id="pushSlot">${pushStatusHTML()}</div>
       </div>
       <div class="card form">
         <p class="label">${esc(AL.privacy)}</p>
@@ -1362,8 +1417,13 @@ function renderYou(main) {
       S.profile = fromRow(row); save(); chart = buildChart(S.profile); clearReadings(); render(); toast(L.recalcDone);
     } catch (err) { console.error(err); btn.disabled = false; showErr('#yErr', err); }
   });
+  main.querySelector('#pushOnYou')?.addEventListener('click', async () => { await turnOnPush(); render(); });
   main.querySelectorAll('[data-notif]').forEach(b => b.addEventListener('click', () => {
-    S.notif = b.dataset.notif; save(); C.today = null; saveSettings({ notifications: S.notif }); render();
+    const was = S.notif;
+    S.notif = b.dataset.notif; save(); saveSettings({ notifications: S.notif });
+    // Choosing All moments is the natural moment to ask the browser for permission (inside this tap).
+    if (S.notif === 'all' && was !== 'all' && push.state() === 'ask') turnOnPush().then(() => render());
+    else render();
   }));
   main.querySelectorAll('input[name=hs]').forEach(r => r.addEventListener('change', async () => {
     S.houseSystem = r.value; save(); chart = buildChart(S.profile); clearReadings();
@@ -1387,6 +1447,7 @@ function renderYou(main) {
       ev.target.disabled = true;
       try {
         if (S.me?.avatar_kind === 'upload') await api.removeAvatar(await myId());
+        await push.unregister();
         await api.rpc('delete_my_account');
         api.dropSession();
         S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };
