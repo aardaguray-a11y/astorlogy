@@ -1,0 +1,995 @@
+import { natalChart, positions, moonPhase, constellationOf, PLANETS, signOf, norm } from './astro.js';
+import { UI, NAMES, GLYPH, SIGN_GLYPH, fmtDeg } from './i18n.js';
+import { ACC, errKey } from './i18n-account.js';
+import { fmtOffset } from './tzdb.js';
+import { placeFieldHTML, wirePlaceField, readPlaceField } from './placefield.js';
+import { drawWheel, highlight } from './wheel.js';
+import { drawOrrery } from './sky.js';
+import { globe, mountGlobes, CREDITS } from './globe.js';
+import { dialSVG, turnDial, rotFor, attachDial } from './dial.js';
+import { ART, lens, artFor, artTitle } from './art.js';
+import { cardHTML, cardLink, readCardLink, renderCard, canCopyImage, canShareFile, inAppBrowser, download } from './share.js';
+import * as api from './api.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VS = '\uFE0E';
+const KEY = 'astorlogy-v1';
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+// Local state. Birth details typed before registration stay here (S.draft) and reach the server only after
+// the email is verified. S.profile mirrors the birth data saved on the server, for drawing the chart.
+let S = load() || {
+  lang: (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en',
+  draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0
+};
+let V = { tab: 'today', softer: false, sel: null, chartList: 'planets', compSel: null, adding: false, auth: S.email ? 'in' : 'up', synced: false };
+let chart = null;
+// Readings from the server, kept for this visit.
+const C = { today: null, chart: null, compat: new Map() };
+const clearReadings = () => { C.today = null; C.chart = null; C.compat.clear(); };
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
+const t = () => UI[S.lang];
+const N = () => NAMES[S.lang];
+const A = () => ACC[S.lang];
+
+// Traditional rulers of each sign (for the house sheet's fact line).
+const RULER = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const aspectKey = a => `${a.a}-${a.type}-${a.b}`;
+
+function buildChart(p, system = S.houseSystem) {
+  // Birthplaces carry their own UTC instant, resolved from the full historical time-zone record (placefield.js).
+  const pl = p.place;
+  const ch = natalChart(new Date(p.utc), pl.lat, pl.lon, { timeKnown: !p.unknown, houseSystem: system });
+  ch.place = [pl.kind === 'pin' ? pl.detail : pl.name, pl.cc, pl.lat, pl.lon, pl.zone];
+  ch.offset = fmtOffset(p.offset);
+  // Birth clock unknown (Xinjiang: Beijing or local time). Keep the other reading so the chart can say what depends on it.
+  if (p.tz?.clock === 'unsure' && p.tz.alt && !p.unknown) {
+    const alt = natalChart(new Date(p.tz.alt.utc), pl.lat, pl.lon, { timeKnown: true, houseSystem: system });
+    ch.anglesUncertain = true;
+    ch.alt = { clock: p.tz.alt.clock, hours: (p.offset - p.tz.alt.offset) / 3600, asc: alt.asc, mc: alt.mc, moon: alt.points.Moon, moved: PLANETS.filter(k => alt.placement[k] !== ch.placement[k]).map(k => [k, ch.placement[k], alt.placement[k]]) };
+  }
+  return ch;
+}
+
+// ---------- Birth data <-> server row ----------
+const r5 = x => Math.round(x * 1e5) / 1e5;
+const CLOCK_OUT = { beijing: 'beijing', local: 'xinjiang', unsure: 'unsure' };
+const CLOCK_IN = { beijing: 'beijing', xinjiang: 'local', unsure: 'unsure' };
+function toRow(p) {
+  const pl = p.place, tz = p.tz || {};
+  const unsure = tz.clock === 'unsure' && tz.alt && !p.unknown;
+  return {
+    birth_date: p.date, birth_time: p.unknown ? null : (p.time || '12:00'),
+    place_name: String(pl.name || pl.detail || '').slice(0, 200) || '?', place_detail: pl.detail ? String(pl.detail).slice(0, 300) : null,
+    country_code: /^[A-Z]{2}$/.test(pl.cc || '') ? pl.cc : null, place_kind: /^[a-z]{1,20}$/.test(pl.kind || '') ? pl.kind : null,
+    place_source: ['geoapify', 'geonames', 'photon', 'pin', 'coords', 'list'].includes(pl.source) ? pl.source : null,
+    latitude: r5(pl.lat), longitude: r5(pl.lon), zone: pl.zone, utc_offset_sec: p.offset, utc_moment: p.utc,
+    tz_confidence: tz.confidence || 'confirm', tzdb_version: /^[0-9]{4}[a-z]$/.test(tz.version || '') ? tz.version : null,
+    clock: tz.clock ? CLOCK_OUT[tz.clock] || null : null,
+    alt_offset_sec: unsure ? tz.alt.offset : null, alt_utc_moment: unsure ? tz.alt.utc : null
+  };
+}
+function fromRow(r) {
+  const unknown = r.birth_time == null;
+  const tz = { zone: r.zone, version: r.tzdb_version, confidence: r.tz_confidence, confirmed: true, choice: { offset: r.utc_offset_sec } };
+  if (r.tz_confidence === 'manual') tz.manual = r.utc_offset_sec;
+  if (r.clock) tz.clock = CLOCK_IN[r.clock];
+  if (r.clock === 'unsure' && r.alt_utc_moment) tz.alt = { clock: 'local', utc: new Date(r.alt_utc_moment).toISOString(), offset: r.alt_offset_sec };
+  return {
+    date: r.birth_date, time: unknown ? '' : String(r.birth_time).slice(0, 5), unknown,
+    place: { name: r.place_name, detail: r.place_detail || '', cc: r.country_code || '', lat: +r.latitude, lon: +r.longitude, kind: r.place_kind || 'place', source: r.place_source || 'coords', zone: r.zone },
+    utc: new Date(r.utc_moment).toISOString(), offset: r.utc_offset_sec, tz
+  };
+}
+const LOCALE_OUT = { en: 'en', es: 'es-ES' };
+const LOCALE_IN = { en: 'en', 'es-ES': 'es' };
+
+// ---------- Shell ----------
+const TABS = ['today', 'chart', 'together', 'sky', 'you'];
+const ICON = {
+  today: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  chart: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M3 12h18M12 3v18"/>',
+  together: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+  sky: '<circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-20 12 12)"/><circle cx="19.6" cy="9" r="1.2"/>',
+  you: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.4-3.8 4.2-5.6 7.5-5.6s6.1 1.8 7.5 5.6"/>'
+};
+
+function renderNav() {
+  const cur = k => V.tab === k;
+  const html = TABS.map(k => `<a href="#${k}" class="tab${cur(k) ? ' cur' : ''}" aria-current="${cur(k) ? 'page' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${esc(t()[k])}</span></a>`).join('');
+  $('#nav').innerHTML = html;
+  $('#rail').innerHTML = `<div class="mark"><span class="dot"></span>${esc(t().prototype)}</div>` + html;
+}
+
+// A link from an account email (confirm address, reset password) arrives with a session in the address.
+function takeEmailLink() {
+  const back = api.takeRedirect();
+  if (!back) return;
+  V.synced = false;
+  if (back.error) { V.auth = 'in'; setTimeout(() => toast(A().linkBad), 300); }
+  else if (back.type === 'recovery') V.auth = 'newpw';
+  else { V.auth = 'in'; setTimeout(() => toast(A().verified), 300); }
+}
+
+function route() {
+  takeEmailLink();
+  const h = location.hash.slice(1);
+  if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
+  V.tab = TABS.includes(h) ? h : 'today';
+  if (!api.signedIn()) {
+    if (V.auth === 'newpw' || (V.auth === 'up' && !S.draft)) { V.auth = 'up'; return renderOnboarding(); }
+    return renderAuth();
+  }
+  if (V.auth === 'newpw') return renderAuth();
+  if (!V.synced) {
+    loadingScreen();
+    return sync().then(route, e => {
+      console.error(e);
+      if (!api.signedIn()) { V.auth = 'in'; return route(); }
+      loadingScreen(e);
+    });
+  }
+  if (!S.profile) return renderOnboarding();
+  document.body.classList.remove('onboarding');
+  renderNav();
+  render();
+}
+
+function loadingScreen(err) {
+  document.body.classList.add('onboarding');
+  $('#nav').innerHTML = ''; $('#rail').innerHTML = '';
+  $('#main').dataset.view = 'loading';
+  $('#main').innerHTML = `<section class="onb loading">${err ? `<p class="lede">${esc(A().err[errKey(err)] || A().err.generic)}</p><button class="btn primary" id="retry">${esc(A().retry)}</button>` : `<p class="lede muted">${esc(A().loading)}</p>`}</section>`;
+  $('#retry')?.addEventListener('click', route);
+}
+
+function render(dir) {
+  const main = $('#main');
+  const prev = TABS.indexOf(main.dataset.view);
+  if (main.dataset.view !== V.tab) { scrollTo(0, 0); if (dir == null && prev >= 0) dir = Math.sign(TABS.indexOf(V.tab) - prev); }
+  main.dataset.view = V.tab;
+  closeSheet(true);
+  dialStop && dialStop(); dialStop = null;
+  ({ today: renderToday, chart: renderChart, together: renderTogether, sky: renderSky, you: renderYou })[V.tab](main);
+  mountGlobes(main);
+  // Shared-axis transition: the new view arrives from the side of the tab you moved toward.
+  main.style.setProperty('--dx', `${(dir || 0) * 18}px`);
+  main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
+  document.documentElement.lang = S.lang === 'es' ? 'es-ES' : 'en';
+}
+
+function demoBadge() { return ''; }
+
+// ---------- Onboarding ----------
+const placeOf = p => p?.place || null;
+
+function birthForm(p, idp = 'f') {
+  return `
+  <label class="fld"><span>${esc(t().date)}</span><input id="${idp}-date" type="date" required value="${esc(p.date)}" min="1800-01-01" max="2026-12-31"></label>
+  <label class="fld"><span>${esc(t().time)}</span><input id="${idp}-time" type="time" value="${esc(p.time || '')}" ${p.unknown ? 'disabled' : ''}></label>
+  <label class="chk"><input id="${idp}-unknown" type="checkbox" ${p.unknown ? 'checked' : ''}><span>${esc(t().unknownTime)}</span></label>
+  ${placeFieldHTML(idp, placeOf(p), S.lang)}`;
+}
+function readBirth(idp) {
+  return { date: $(`#${idp}-date`).value, time: $(`#${idp}-time`).value || '12:00', unknown: $(`#${idp}-unknown`).checked };
+}
+// Date, time and a resolved birthplace, or null after focusing what is missing.
+async function readBirthFull(idp) {
+  const b = readBirth(idp);
+  if (!b.date) { $(`#${idp}-date`).focus(); $(`#${idp}-date`).classList.add('bad'); return null; }
+  const pl = await readPlaceField(idp, S.lang);
+  if (!pl.ok) { const f = document.getElementById(pl.focus); f && f.focus(); return null; }
+  return { ...b, place: pl.place, utc: pl.utc, offset: pl.offset, tz: pl.tz };
+}
+function wireUnknown(idp, p) {
+  $(`#${idp}-unknown`).addEventListener('change', e => { $(`#${idp}-time`).disabled = e.target.checked; });
+  wirePlaceField(idp, { lang: S.lang, place: placeOf(p), choice: p?.tz?.choice, manual: p?.tz?.manual, confirmed: p?.tz?.confirmed, clock: p?.tz?.clock });
+}
+
+// Birth details first (kept on this device), then the account. Signed in without birth data: saved straight away.
+function renderOnboarding() {
+  document.body.classList.add('onboarding');
+  $('#nav').innerHTML = ''; $('#rail').innerHTML = '';
+  const inside = api.signedIn();
+  const p = S.draft || { date: '', time: '', unknown: false };
+  const npos = positions(new Date());
+  const osky = { pos: npos, phase: moonPhase(new Date()).angle, hero: 'Moon', natal: null, home: rotFor(npos.Moon.lon) };
+  $('#main').dataset.view = 'onb';
+  $('#main').innerHTML = `
+  <section class="onb">
+    <div class="instrument onb-dial" id="dial" tabindex="0" role="slider" aria-label="${esc(t().dialLabel)}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><svg viewBox="-212 -212 424 424" aria-hidden="true">${dialSVG({ ...osky, rot: osky.home, uid: 'onb' })}</svg>${dialFace(dayDate())}</div>
+    <div class="langs">${langSwitch()}</div>
+    <h1>${esc(inside ? A().needBirthTitle : t().onboardTitle)}</h1>
+    <p class="lede">${esc(inside ? A().needBirthSub : t().onboardSub)}</p>
+    <form id="onb" class="card form" novalidate>
+      ${birthForm(p, 'o')}
+      <p class="pf-warn need" id="onbErr" hidden></p>
+      <button class="btn primary" type="submit">${esc(inside ? t().begin : A().cont)}</button>
+      ${inside ? `<button class="btn ghost" type="button" id="signOutO">${esc(A().signOut)}</button>` : `<button class="btn ghost" type="button" id="haveAcc">${esc(A().haveAccount)}</button>`}
+    </form>
+  </section>`;
+  wireUnknown('o', S.draft); wireLang(); wireDial($('#dial'), osky);
+  $('#onb').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = await readBirthFull('o');
+    if (!b) return;
+    S.draft = { ...b }; save();
+    if (!inside) { V.auth = 'up'; scrollTo(0, 0); return renderAuth(); }
+    const btn = e.submitter || $('#onb .btn.primary'); btn.disabled = true; btn.textContent = A().saving;
+    try { await sync(); scrollTo(0, 0); route(); }
+    catch (err) { console.error(err); btn.disabled = false; btn.textContent = t().begin; showErr('#onbErr', err); }
+  });
+  $('#haveAcc')?.addEventListener('click', () => { V.auth = 'in'; scrollTo(0, 0); renderAuth(); });
+  $('#signOutO')?.addEventListener('click', doSignOut);
+}
+
+function showErr(sel, e) {
+  const el = $(sel); if (!el) return;
+  el.textContent = typeof e === 'string' ? e : A().err[errKey(e)] || A().err.generic; el.hidden = false;
+}
+const okEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+// ---------- Account ----------
+// Modes: up (create), in (sign in), check (verify email), reset (ask for link), newpw (after a reset link).
+function renderAuth() {
+  document.body.classList.add('onboarding');
+  $('#nav').innerHTML = ''; $('#rail').innerHTML = '';
+  const L = A(), m = V.auth, main = $('#main');
+  main.dataset.view = 'auth';
+  const emailF = `<label class="fld"><span>${esc(L.email)}</span><input id="a-email" type="email" autocomplete="email" inputmode="email" required maxlength="254" value="${esc(S.email || '')}"></label>`;
+  const pwF = (ac) => `<label class="fld"><span>${esc(L.password)}</span><input id="a-pw" type="password" autocomplete="${ac}" required minlength="10" maxlength="72"></label>${ac === 'new-password' ? `<p class="muted small">${esc(L.pwHint)}</p>` : ''}`;
+  const head = (h, sub) => `<h1>${esc(h)}</h1><p class="lede">${esc(sub)}</p>`;
+  let body = '';
+  if (m === 'up') body = `${head(L.upTitle, L.upSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('new-password')}<p class="muted small">${esc(L.consent)}</p><p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.create)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.toIn)}</button>${S.draft ? `<button class="link" type="button" data-go="birth">${esc(L.back)}</button>` : ''}</form>`;
+  else if (m === 'in') body = `${head(L.inTitle, L.inSub)}<form id="af" class="card form" novalidate>${emailF}${pwF('current-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.signIn)}</button><button class="link" type="button" data-go="reset">${esc(L.forgot)}</button><button class="btn ghost" type="button" data-go="${S.draft ? 'up' : 'birth'}">${esc(L.toUp)}</button></form>`;
+  else if (m === 'check') body = `${head(L.checkTitle, L.checkSub(S.email || ''))}<div class="card form"><p class="pf-warn need" id="aErr" hidden></p><button class="btn quiet" type="button" id="resend">${esc(L.resend)}</button><button class="btn ghost" type="button" data-go="in">${esc(L.confirmedElsewhere)}</button></div>`;
+  else if (m === 'reset') body = `${head(L.resetTitle, L.resetSub)}<form id="af" class="card form" novalidate>${emailF}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.sendLink)}</button><button class="link" type="button" data-go="in">${esc(L.back)}</button></form>`;
+  else if (m === 'newpw') body = `${head(L.newPwTitle, '')}<form id="af" class="card form" novalidate>${pwF('new-password')}<p class="pf-warn need" id="aErr" hidden></p><button class="btn primary" type="submit">${esc(L.savePw)}</button>${V.synced ? `<button class="link" type="button" id="pwBack">${esc(L.back)}</button>` : ''}</form>`;
+  main.innerHTML = `<section class="onb auth"><div class="langs">${langSwitch()}</div>${body}</section>`;
+  wireLang();
+  $('#pwBack')?.addEventListener('click', () => { V.auth = 'in'; route(); });
+  main.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.go === 'birth') { V.auth = 'up'; return renderOnboarding(); }
+    V.auth = b.dataset.go; renderAuth();
+  }));
+  $('#resend')?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    try { await api.resendVerification(S.email); toast(L.resent); } catch (err) { showErr('#aErr', err); }
+    setTimeout(() => { e.target.disabled = false; }, 30e3);
+  });
+  const form = $('#af'); if (!form) return;
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('#a-email')?.value.trim().toLowerCase(), pw = $('#a-pw')?.value || '';
+    if ($('#a-email') && !okEmail(email)) { $('#a-email').focus(); return showErr('#aErr', L.err.badEmail); }
+    if ($('#a-pw') && m !== 'in' && pw.length < 10) { $('#a-pw').focus(); return showErr('#aErr', L.err.shortPw); }
+    if ($('#a-pw') && !pw) { $('#a-pw').focus(); return; }
+    const btn = form.querySelector('.btn.primary'); btn.disabled = true;
+    try {
+      if (email) { S.email = email; save(); }
+      if (m === 'up') {
+        const r = await api.signUp(email, pw, LOCALE_OUT[S.lang]);
+        if (r.needsVerification) { V.auth = 'check'; return renderAuth(); }
+        return enter();
+      }
+      if (m === 'in') { await api.signIn(email, pw); return enter(); }
+      if (m === 'reset') { await api.requestReset(email); toast(L.resetSent); V.auth = 'in'; return renderAuth(); }
+      if (m === 'newpw') { await api.setPassword(pw); toast(L.pwSaved); return enter(); }
+    } catch (err) {
+      console.warn(err.code || err.message);
+      btn.disabled = false;
+      if (errKey(err) === 'email_not_confirmed') { V.auth = 'check'; renderAuth(); return showErr('#aErr', err); }
+      showErr('#aErr', err);
+    }
+  });
+  (form.querySelector('input:not([value]), input[value=""]') || form.querySelector('input'))?.focus?.({ preventScroll: true });
+}
+
+// Signed in: bring local and server state together, then open the app.
+async function enter() {
+  V.synced = false; V.auth = 'in';
+  scrollTo(0, 0);
+  try { await sync(); }
+  catch (e) { console.error(e); if (!api.signedIn()) { V.auth = 'in'; return renderAuth(); } }
+  location.hash = '#today'; route();
+}
+
+// One round trip per visit: who am I, my settings and my birth data. A draft typed before registering is
+// saved now (only after verification: the database refuses it otherwise).
+async function sync() {
+  const [prof] = await api.rest('profiles?select=locale,house_system,notifications');
+  const [row] = await api.rest('birth_data?select=*');
+  if (prof) { S.lang = LOCALE_IN[prof.locale] || S.lang; S.houseSystem = prof.house_system; S.notif = prof.notifications; }
+  if (row) { S.profile = fromRow(row); S.draft = null; }
+  else if (S.draft) {
+    const [saved] = await api.rest('birth_data', { method: 'POST', body: toRow(S.draft), prefer: 'return=representation' });
+    S.profile = fromRow(saved); S.draft = null;
+    await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', body: { locale: LOCALE_OUT[S.lang], onboarded_at: new Date().toISOString() } });
+  } else S.profile = null;
+  save();
+  chart = S.profile ? buildChart(S.profile) : null;
+  V.synced = true;
+  clearReadings();
+}
+
+async function myId() { return api.session()?.user?.id || (await api.loadUser()).id; }
+
+async function doSignOut() {
+  await api.signOut();
+  S = { lang: S.lang, draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
+  save(); chart = null; clearReadings(); V.synced = false; V.auth = 'in';
+  location.hash = ''; route();
+}
+
+function langSwitch() {
+  return `<div class="seg" role="group" aria-label="Language">${['en', 'es'].map(l => `<button type="button" data-lang="${l}" class="${S.lang === l ? 'cur' : ''}">${l === 'en' ? 'English' : 'Español'}</button>`).join('')}</div>`;
+}
+function wireLang() {
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (S.lang === b.dataset.lang) return;
+    S.lang = b.dataset.lang; save();
+    if (api.signedIn() && V.synced) { clearReadings(); saveSettings({ locale: LOCALE_OUT[S.lang] }); }
+    route();
+  }));
+}
+// Settings live on the server (they change how readings are written). The server drops stale readings itself.
+async function saveSettings(patch) {
+  try { await api.rest(`profiles?id=eq.${await myId()}`, { method: 'PATCH', body: patch }); }
+  catch (e) { console.error(e); toast(A().err[errKey(e)] || A().err.generic); }
+}
+
+// ---------- Today ----------
+// Only today's reading exists: the date is always the user's local today.
+function dayDate() { const d = new Date(); d.setHours(12, 0, 0, 0); return d; }
+const localDay = () => new Date().toDateString();
+let renderedDay = localDay();
+function refreshIfNewDay() {
+  if (localDay() === renderedDay) return;
+  renderedDay = localDay(); V.softer = false;
+  if (S.profile && (V.tab === 'today' || V.tab === 'sky')) render(0);
+}
+addEventListener('visibilitychange', () => { if (!document.hidden) refreshIfNewDay(); });
+setInterval(refreshIfNewDay, 60e3);
+
+// The instrument: today's real sky on a turnable ring. Returns the markup; wireDial makes it turn.
+function dialFace(day) {
+  const loc = S.lang === 'en' ? 'en-GB' : 'es-ES';
+  const mon = new Intl.DateTimeFormat(loc, { month: 'short' }).format(day).replace('.', '').toUpperCase();
+  const wd = new Intl.DateTimeFormat(loc, { weekday: 'short' }).format(day).replace('.', '').toUpperCase();
+  return `<div class="dc"><b>${day.getDate()}</b><span>${esc(mon)} · ${esc(wd)}</span></div>`;
+}
+function skyFor(day, g) {
+  const now = new Date();
+  const pos = positions(now);
+  const hero = g?.top ? g.top.t : 'Moon';
+  const natal = g?.top ? { lon: chart.points[g.top.n], glyph: GLYPH[g.top.n] } : null;
+  return { pos, phase: moonPhase(now).angle, hero, natal, home: rotFor(pos[hero].lon) };
+}
+let dialStop = null;
+function wireDial(box, sky, onTurn) {
+  dialStop && dialStop();
+  const svg = box.querySelector('svg');
+  let rot = sky.home;
+  const set = r => {
+    rot = r; turnDial(svg, r);
+    const d = Math.round(((sky.home - r) % 360 + 360) % 360);
+    box.setAttribute('aria-valuenow', d); box.setAttribute('aria-valuetext', `${d}°`);
+    onTurn && onTurn(r - sky.home);
+  };
+  dialStop = attachDial(box, { get: () => rot, set, reset: () => sky.home });
+}
+
+// Readings come from the server. While one loads, the page says so; a failure offers a retry.
+const inflight = {};
+function pending(main, name, fetcher) {
+  main.innerHTML = `<section class="pendingv" aria-busy="true"><p class="lede muted">${esc(A().loading)}</p></section>`;
+  if (!inflight[name]) inflight[name] = fetcher().finally(() => { delete inflight[name]; });
+  const tab = V.tab;
+  inflight[name].then(() => { if (V.tab === tab) render(0); }, e => {
+    console.error(e);
+    if (!api.signedIn()) return route();
+    if (e.status === 409) { V.synced = false; return route(); }
+    if (V.tab !== tab) return;
+    main.innerHTML = `<section class="pendingv"><p class="lede">${esc(A().loadFail)}</p><p class="muted small">${esc(A().err[errKey(e)] || '')}</p><button class="btn primary" id="retry">${esc(A().retry)}</button></section>`;
+    $('#retry').addEventListener('click', () => render(0));
+  });
+}
+const localISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+function renderToday(main) {
+  const day = dayDate();
+  const want = `${S.lang}|${localISO()}`;
+  if (C.today?.key !== want) return pending(main, 'today', async () => { C.today = { key: want, data: await api.engine({ action: 'today', tz: TZ }) }; });
+  const R = C.today.data;
+  const g = V.softer && R.softer ? { ...R.softer } : { headline: R.headline, sky: R.sky, between: R.between, register: R.register, top: R.top };
+  g.longView = R.long_view || {};
+  const ms = R.moments || [];
+  const dateStr = new Intl.DateTimeFormat(S.lang === 'en' ? 'en-GB' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(day).replace(/^./, c => c.toUpperCase());
+  const sunSign = signOf(chart.points.Sun);
+  const L = t();
+  const sky = skyFor(day, g);
+  const art = artFor(day, 'today', 0), art2 = artFor(day, 'today', 1);
+  main.innerHTML = `
+  <section class="today reg-${g.register}">
+    <div class="glance">
+      <header class="dayhead">
+        <p class="date">${esc(dateStr)}</p>
+        <div class="chips">${demoBadge()}</div>
+      </header>
+      <div class="instwrap">
+        <div class="instrument" id="dial" tabindex="0" role="slider" aria-label="${esc(L.dialLabel)}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0">
+          <svg viewBox="-212 -212 424 424" aria-hidden="true">${dialSVG({ ...sky, rot: sky.home, uid: 'today' })}</svg>
+          ${dialFace(day)}
+        </div>
+        <p class="hint">${esc(L.dialHint)}</p>
+      </div>
+      <div class="read">
+        ${lens(art, S.lang, 'float', false)}
+        <p class="label">${esc(L.headline)}</p>
+        <h1 class="headline" id="hl">${esc(g.headline)}</h1>
+        <p class="skynote"><span class="label">${esc(L.skyNote)}</span>${g.top ? `<span class="glyphs">${GLYPH[g.top.t]}${VS}<i>${aspectGlyph(g.top.type)}</i>${GLYPH[g.top.n]}${VS}</span>` : ''}<span>${esc(g.sky)}</span></p>
+        <div class="actions">
+          <button class="btn" id="shareBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6.5h14V13"/></svg>${esc(L.share)}</button>
+          <button class="btn quiet" id="notToday" ${V.softer ? 'disabled' : ''}>${esc(L.notToday)}</button>
+        </div>
+        <article class="private">
+          <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(L.between)} <span class="muted">· ${esc(L.privateOnly)}</span></p>
+          <p class="btl">${esc(g.between)}</p>
+          <button class="link" id="report">${esc(L.report)}</button>
+        </article>
+        <p class="lenscap">${esc(L.lensWord)} · ${esc(artTitle(art, S.lang))}</p>
+        ${lens(art2, S.lang, 'aside')}
+      </div>
+    </div>
+    <aside class="side">
+      ${[g.longView.year, g.longView.month, g.longView.week].some(Boolean) ? `<div class="card season"><p class="label">${esc(L.season)}</p>${[g.longView.year, g.longView.month, g.longView.week].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
+      ${ms.length ? `<div class="card moments-card">
+        <p class="label">${esc(L.moments)}</p>
+        <ol class="moments">${ms.map(m => `<li class="moment"><time>${esc(m.time)}</time><div class="notif"><p class="nt">${esc(m.text)}</p><p class="ns">${esc(m.sky)}</p></div></li>`).join('')}</ol>
+        <p class="fine">${esc(L.momentsNote)}</p>
+      </div>` : ''}
+    </aside>
+  </section>`;
+  // The lens drifts a little as the sky turns, like an eyepiece over a print.
+  const img = main.querySelector('.lens.float img');
+  wireDial($('#dial'), sky, d => { if (img) img.style.transform = `translate(${(Math.sin(d / 57) * 7).toFixed(1)}px, ${(Math.cos(d / 57) * 5 - 5).toFixed(1)}px)`; });
+  $('#shareBtn').addEventListener('click', () => openShare(g, day, sunSign, sky));
+  $('#notToday').addEventListener('click', () => { V.softer = true; render(); toast(L.notTodayDone); });
+  $('#report').addEventListener('click', () => toast(L.reported));
+}
+
+const ASPG = { conj: '☌', sex: '⚹', sq: '□', tri: '△', opp: '☍' };
+const aspectGlyph = k => ASPG[k] + VS;
+
+// Share card: the original catalogue-print composition. The planet bleeds off the top-right corner, and a fine
+// astronomical ring around it, cropped the same way, marks its true position today. Public layers only (share.js).
+function openShare(g, day, sunSign, sky) {
+  const L = t();
+  const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  const c = { lang: S.lang, date: iso, sign: sunSign, hero: sky.hero, lon: sky.pos[sky.hero].lon, phase: sky.phase, reg: g.register, h: g.headline, n: g.sky };
+  const name = `sky-card-${iso}.png`;
+  openSheet(`
+    <h2>${esc(L.shareTitle)}</h2>
+    <p class="muted small">${esc(L.shareHint)}</p>
+    ${cardHTML(c)}
+    <div class="actions share-actions">
+      <button class="btn primary" id="scShare" disabled>${esc(L.shareNow)}</button>
+      <button class="btn quiet" id="scSave" disabled>${esc(L.saveImg)}</button>
+      ${canCopyImage() ? `<button class="btn quiet" id="scCopy" disabled>${esc(L.copyImg)}</button>` : ''}
+      <button class="btn quiet" id="scLink">${esc(L.copyLink)}</button>
+    </div>
+    <div id="scHold" class="sc-hold" hidden><p class="muted small">${esc(L.holdToSave)}</p><img alt="${esc(L.shareTitle)}"></div>`);
+  const body = $('#sheetBody');
+  const fig = body.querySelector('.sharecard');
+  let blob = null;
+  // Rendered once while the sheet opens, so each button acts within the tap (Safari drops share/copy after a delay).
+  const ready = renderCard(fig).then(b => {
+    blob = b;
+    if (fig.isConnected) body.querySelectorAll('.share-actions [disabled]').forEach(b => { b.disabled = false; });
+    return b;
+  }).catch(e => { console.error(e); toast(L.imgFail); });
+  // Where downloads don't work (in-app browsers), show the finished image to press and hold.
+  const hold = () => {
+    const box = $('#scHold'); if (!box || !blob) return;
+    const im = box.querySelector('img'); if (!im.src) im.src = URL.createObjectURL(blob);
+    box.hidden = false; box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  const save = () => {
+    if (!blob) return false;
+    if (inAppBrowser() || !('download' in HTMLAnchorElement.prototype)) { hold(); return false; }
+    download(blob, name); return true;
+  };
+  $('#scShare').addEventListener('click', async () => {
+    if (!blob) await ready; if (!blob) return;
+    const file = new File([blob], name, { type: 'image/png' });
+    if (canShareFile(file)) {
+      try { await navigator.share({ files: [file], title: L.shareTitle }); return; }
+      catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+    }
+    // No image sharing here (most desktop browsers): save it instead.
+    if (save()) toast(L.savedFallback);
+  });
+  $('#scSave').addEventListener('click', () => { if (save()) toast(L.saved); });
+  $('#scCopy')?.addEventListener('click', async () => {
+    if (!blob) return;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast(L.imgCopied); }
+    catch (e) { console.warn(e); toast(L.copyImgFail); }
+  });
+  $('#scLink').addEventListener('click', async () => {
+    const url = cardLink(c);
+    try { await navigator.clipboard.writeText(url); toast(L.linkCopied); }
+    catch { window.prompt(L.copyLink, url); }
+  });
+}
+
+// Someone opened a shared card link: the public card and a way into the app. Nothing here reads or needs a profile.
+function renderPublicCard(c) {
+  document.body.classList.add('onboarding');
+  $('#nav').innerHTML = ''; $('#rail').innerHTML = '';
+  closeSheet(true);
+  const L = t();
+  const main = $('#main');
+  main.dataset.view = 'card';
+  main.innerHTML = `
+  <section class="pubcard">
+    ${c ? cardHTML(c) : `<p class="pub-bad">${esc(L.pubBad)}</p>`}
+    <p class="pub-lead">${esc(L.pubLead)}</p>
+    <a class="btn primary" href="#today" id="pubCta">${esc(S.profile ? L.pubOpen : L.pubCta)}</a>
+    <p class="fine">${esc(L.pubNote)}</p>
+  </section>`;
+  mountGlobes(main);
+  scrollTo(0, 0);
+}
+
+// ---------- Chart ----------
+const natalPhase = (c = chart) => norm(c.points.Moon - c.points.Sun);
+const IMG_OK = k => PLANETS.includes(k) && k !== 'Earth';
+function sysName(s) { return t().systems[s][0]; }
+
+// What changes in the chart if the birth was recorded in Xinjiang time instead of Beijing time.
+function clockFacts() {
+  const n = N(), a = chart.alt, deg = lon => `${n.sign[signOf(lon)]} ${fmtDeg(lon, S.lang).split(' ')[0]}`;
+  return {
+    hours: a.hours, asc: [deg(chart.asc), deg(a.asc)], mc: [deg(chart.mc), deg(a.mc)], moon: [deg(chart.points.Moon), deg(a.moon)],
+    moved: a.moved.map(([k, h1, h2]) => `${n.planet[k]} (${h1} → ${h2})`)
+  };
+}
+
+function renderChart(main) {
+  const want = `${S.lang}|${S.houseSystem}`;
+  if (C.chart?.key !== want) return pending(main, 'chart', async () => { C.chart = { key: want, data: await api.engine({ action: 'chart' }) }; });
+  const L = t(), n = N();
+  if (!chart.timeKnown && V.chartList === 'houses') V.chartList = 'planets';
+  const big = [['Sun', L.sunSign], ['Moon', L.moonSign]];
+  if (chart.timeKnown) big.push(['Asc', L.rising]);
+  main.innerHTML = `
+  <section class="chartv">
+    <div class="wheelwrap">
+      <header class="chead">
+        <h1>${esc(L.chart)}</h1>
+        <div class="chips">${chart.timeKnown ? `<a class="chip syschip" href="#you" data-adv>${esc(L.usingSystem(sysName(chart.houses.system)))}</a>` : `<span class="chip">${esc(L.noTime)}</span>`}${demoBadge()}</div>
+      </header>
+      ${chart.houses?.fellBack ? `<p class="note">${esc(L.fallbackNote)}</p>` : ''}
+      ${!chart.timeKnown ? `<p class="note">${esc(L.noTimeNote)}</p>` : ''}
+      ${chart.alt ? `<p class="note">${esc(L.clockNote(clockFacts()))}</p>` : ''}
+      <svg id="wheel" class="wheel" role="img" aria-label="${esc(L.chart)}"></svg>
+      <p class="muted small center">${esc(L.tapHint)}</p>
+      ${lens(artFor(dayDate(), 'chart', 0), S.lang, 'under')}
+    </div>
+    <div class="panel">
+      <p class="label">${esc(L.bigThree)}</p>
+      <div class="big3">${big.map(([k, lab]) => {
+        const lon = chart.points[k];
+        const art = k === 'Asc' ? `<span class="b3g">${SIGN_GLYPH[signOf(lon)]}${VS}</span>` : globe(k, 40, { phase: natalPhase(), spin: false, cls: 'b3globe' });
+        return `<button class="b3" data-k="p:${k}">${art}<span class="b3l">${esc(lab)}</span><span class="b3s">${esc(n.sign[signOf(lon)])}</span><span class="b3d">${esc(fmtDeg(lon, S.lang).split(' ')[0])}${k === 'Moon' && !chart.timeKnown ? ' ±' : ''}</span></button>`;
+      }).join('')}</div>
+      <div class="seg wide" role="tablist">${['planets', 'houses', 'aspects'].filter(k => k !== 'houses' || chart.timeKnown).map(k => `<button role="tab" data-list="${k}" class="${V.chartList === k ? 'cur' : ''}">${esc(L[k === 'houses' ? 'housesT' : k])}</button>`).join('')}</div>
+      <ul class="rows" id="rows"></ul>
+      ${lens(artFor(dayDate(), 'chart', 1), S.lang, 'aside')}
+    </div>
+  </section>`;
+  const svg = $('#wheel');
+  const asps = drawWheel(svg, chart);
+  chart._asps = asps;
+  fillRows();
+  svg.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k && !k.startsWith('s:')) select(k); });
+  main.querySelectorAll('.b3').forEach(b => b.addEventListener('click', () => select(b.dataset.k)));
+  main.querySelectorAll('[data-list]').forEach(b => b.addEventListener('click', () => { V.chartList = b.dataset.list; main.querySelectorAll('[data-list]').forEach(x => x.classList.toggle('cur', x === b)); fillRows(); }));
+  main.querySelector('[data-adv]')?.addEventListener('click', () => { V.openAdv = true; });
+}
+
+function fillRows() {
+  const L = t(), n = N(), ul = $('#rows');
+  if (!ul) return;
+  let html = '';
+  if (V.chartList === 'planets') {
+    const keys = chart.timeKnown ? [...PLANETS, 'Asc', 'MC'] : PLANETS;
+    html = keys.map(k => {
+      const lon = chart.points[k];
+      const h = chart.placement?.[k];
+      const retro = chart.planets[k]?.retro;
+      return `<li><button data-k="p:${k}"><span class="rg">${GLYPH[k]}${VS}</span><span class="rn">${esc(n.planet[k])}</span><span class="rv">${esc(fmtDeg(lon, S.lang))}${retro ? ' ʀ' : ''}${h ? ` · ${esc(L.inHouse(h))}` : ''}</span></button></li>`;
+    }).join('');
+  } else if (V.chartList === 'houses') {
+    html = chart.houses.cusps.map((c, i) => {
+      const inside = PLANETS.filter(p => chart.placement[p] === i + 1).map(p => GLYPH[p] + VS).join(' ');
+      return `<li><button data-k="h:${i + 1}"><span class="rg num">${i + 1}</span><span class="rn">${esc(n.sign[signOf(c)])}</span><span class="rv">${esc(fmtDeg(c, S.lang).split(' ')[0])} ${inside ? `<b class="gl">${inside}</b>` : ''}</span></button></li>`;
+    }).join('');
+  } else {
+    html = chart.aspects.slice(0, 24).map(a => {
+      const i = chart._asps.indexOf(a);
+      const key = i >= 0 ? `a:${i}` : `x:${chart.aspects.indexOf(a)}`;
+      return `<li><button data-k="${key}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span class="rn">${GLYPH[a.a]}${VS} ${esc(n.aspectNoun[a.type])} ${GLYPH[a.b]}${VS}</span><span class="rv">${esc(n.planet[a.a])} · ${esc(n.planet[a.b])} · ${a.orb.toFixed(1)}°</span></button></li>`;
+    }).join('');
+  }
+  ul.innerHTML = html;
+  ul.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => select(b.dataset.k)));
+}
+
+function select(key) {
+  const L = t(), n = N();
+  const svg = $('#wheel');
+  highlight(svg, key);
+  const [type, name] = key.split(':');
+  const RD = C.chart?.data?.readings || {};
+  const got = x => x ? { ...x } : { edu: A().unavailable, personal: '' };
+  let title = '', fact = '', r;
+  if (type === 'p') {
+    if (name === 'Asc' || name === 'MC') {
+      r = got(RD.angles?.[name]);
+      title = `${n.planet[name]}`;
+      fact = fmtDeg(chart.points[name], S.lang);
+    } else {
+      r = got(RD.planets?.[name]);
+      title = `${GLYPH[name]}${VS} ${n.planet[name]} ${S.lang === 'en' ? 'in' : 'en'} ${n.sign[signOf(chart.points[name])]}`;
+      const h = chart.placement?.[name];
+      const c = constellationOf(name, chart.utc);
+      fact = `${fmtDeg(chart.points[name], S.lang)}${chart.planets[name].retro ? ` · ${L.retro}` : ''}${h ? ` · ${L.inHouse(h)} (${sysName(chart.houses.system)})` : ''} · ${L.constellation}: ${c}`;
+      if (name === 'Moon' && !chart.timeKnown) fact += ` · ${L.moonRange(fmtDeg(chart.moonRange[0], S.lang), fmtDeg(chart.moonRange[1], S.lang))}`;
+    }
+  } else if (type === 'h') {
+    const i = +name;
+    r = got(RD.houses?.[i]); r.ruler = RULER[signOf(chart.houses.cusps[i - 1])];
+    const inside = PLANETS.filter(p => chart.placement[p] === i);
+    title = S.lang === 'en' ? `${ordinal(i)} house` : `Casa ${i}`;
+    fact = `${L.houseCusp}: ${fmtDeg(chart.houses.cusps[i - 1], S.lang)} · ${L.ruler}: ${n.planet[r.ruler]} · ${sysName(chart.houses.system)}`;
+    r.extra = inside.length ? `${L.planetsHere}: ${inside.map(p => n.planet[p]).join(', ')}` : L.empty;
+  } else if (type === 'a' || type === 'x') {
+    const a = type === 'a' ? chart._asps[+name] : chart.aspects[+name];
+    r = got(RD.aspects?.[aspectKey(a)]);
+    title = `${n.planet[a.a]} ${n.aspect[a.type]} ${n.planet[a.b]}`;
+    fact = `${n.aspectNoun[a.type]} · ${L.orb} ${a.orb.toFixed(2)}° · ${fmtDeg(chart.points[a.a], S.lang)} / ${fmtDeg(chart.points[a.b], S.lang)}`;
+  } else return;
+  const art = type === 'p' && IMG_OK(name) ? globe(name, 96, { phase: natalPhase(), cls: 'sheetglobe', alt: esc(n.planet[name]) }) : '';
+  openSheet(`
+    ${art}<h2>${esc(title)}</h2>
+    <p class="fact"><span class="label">${esc(L.theFact)}</span>${esc(fact)}</p>
+    <p class="label">${esc(L.whatItIs)}</p><p>${esc(r.edu)}</p>
+    ${r.personal ? `<p class="label">${esc(L.inYourChart)}</p><p>${esc(r.personal)}</p>` : ''}
+    ${r.extra ? `<p class="muted">${esc(r.extra)}</p>` : ''}`, () => highlight(svg, null));
+}
+
+// ---------- Together (compatibility) ----------
+// People you add stay on this device. Their birth moment goes to the server only for the calculation.
+const compatKey = P => `${S.lang}|${S.houseSystem}|${P.rel}|${P.utc}|${P.place.lat}|${P.place.lon}|${P.unknown ? 1 : 0}`;
+function renderTogether(main) {
+  const L = t(), n = N();
+  const P = S.partners[S.pi] || S.partners[0];
+  if (!P) { V.adding = true; }
+  let body = '';
+  if (V.adding || !P) {
+    body = `<form id="addp" class="card form">
+      ${S.partners.length ? '' : `<div class="emptyart">${lens(artFor(dayDate(), 'together', 1), S.lang, 'small', false)}<p class="empty">${esc(L.nobodyYet)}</p></div>`}
+      <h2>${esc(L.addPerson)}</h2>
+      <label class="fld"><span>${esc(L.label)}</span><input id="p-label" maxlength="24" required></label>
+      <label class="fld"><span>${esc(L.relation)}</span><select id="p-rel">${Object.entries(L.rel).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      ${birthForm({ date: '', time: '', unknown: false }, 'p')}
+      <p class="muted small">${esc(A().partnerNote)}</p>
+      <div class="actions"><button class="btn primary" type="submit">${esc(L.addSave)}</button>${S.partners.length ? `<button class="btn quiet" type="button" id="cancelAdd">${esc(L.cancel)}</button>` : ''}</div>
+    </form>`;
+  } else {
+    const them = buildChart(P, 'placidus');
+    const want = compatKey(P);
+    const got = C.compat.get(want);
+    if (!got) return pending(main, 'compat', async () => {
+      const d = await api.engine({ action: 'compat', rel: P.rel, them: { utc: P.utc, lat: r5(P.place.lat), lon: r5(P.place.lon), timeKnown: !P.unknown, anglesUncertain: !!them.anglesUncertain } });
+      C.compat.set(want, d);
+    });
+    const syn = got.list || [];
+    const g = got;
+    const byKey = Object.fromEntries(syn.map(a => [a.key, a]));
+    const th = Object.fromEntries(Object.entries(got.themes || {}).map(([k, keys]) => [k, keys.map(x => byKey[x]).filter(Boolean)]));
+    const text = a => got.aspects?.[a.key] || { edu: A().unavailable, personal: '' };
+    V._syn = syn; V._text = text;
+    const theme = (k, list = []) => `<div class="card theme"><p class="label">${esc(L[k])}</p>${list.length ? list.map(a => `<button class="tline" data-syn="${syn.indexOf(a)}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span>${esc(text(a).personal)}</span></button>`).join('') : `<p class="muted">${esc(L.noneHere)}</p>`}</div>`;
+    const top = syn.find(a => !a.possible);
+    body = `
+    <div class="glance pair">
+      ${top ? `<figure class="plate duo">${globe(top.a, 120, { phase: natalPhase(), alt: esc(n.planet[top.a]) })}${globe(top.b, 120, { phase: natalPhase(them), cls: 'theirs', alt: esc(n.planet[top.b]) })}<figcaption><b>${esc(L.yourP(n.planet[top.a]))}</b> ${esc(n.aspect[top.type])} <b>${esc(L.theirP(n.planet[top.b]))}</b><span>${esc(L.closestContact)}</span></figcaption></figure>` : ''}
+      <p class="label">${esc(L.headline)}</p>
+      <h1 class="headline">${esc(g.headline)}</h1>
+      <p class="skynote"><span class="label">${esc(L.skyNote)}</span><span>${esc(g.sky)}</span></p>
+      <article class="private"><p class="label">${esc(L.between)} <span class="muted">· ${esc(L.privateOnly)}</span></p><p class="btl">${esc(g.between)}</p></article>
+      <p class="demo-note">${esc(L.noScore)}</p>
+    </div>
+    <div class="themes">${theme('talk', th.talk)}${theme('clash', th.clash)}${theme('bond', th.bond)}</div>
+    ${lens(artFor(dayDate(), 'together', 0), S.lang, 'between')}
+    <div class="biwheel card">
+      <p class="label">${esc(L.between2)}</p>
+      <div class="legend"><span class="me">${esc(L.youRing)}</span><span class="them">${esc(L.themRing)}</span></div>
+      <svg id="wheel" class="wheel bi" role="img" aria-label="${esc(L.between2)}"></svg>
+      <ul class="rows">${syn.slice(0, 12).map((a, i) => `<li><button data-syn="${i}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span class="rn">${GLYPH[a.a]}${VS} ${esc(n.aspectNoun[a.type])} ${GLYPH[a.b]}${VS}</span><span class="rv">${esc(n.planet[a.a])} · ${esc(n.planet[a.b])} · ${a.orb.toFixed(1)}°</span></button></li>`).join('')}</ul>
+    </div>
+    ${lens(artFor(dayDate(), 'together', 1), S.lang, 'aside')}`;
+    V._them = them;
+  }
+  main.innerHTML = `
+  <section class="together">
+    <header class="chead"><h1>${esc(L.together)}</h1><div class="chips">${demoBadge()}</div></header>
+    <div class="people">${S.partners.map((p, i) => `<button class="person${i === S.pi && !V.adding ? ' cur' : ''}" data-pi="${i}"><b>${esc(p.label)}</b><span>${esc(L.rel[p.rel] || '')}</span></button>`).join('')}<button class="person add" id="addBtn">+ ${esc(L.addPerson)}</button></div>
+    ${body}
+  </section>`;
+  main.querySelectorAll('[data-pi]').forEach(b => b.addEventListener('click', () => { S.pi = +b.dataset.pi; V.adding = false; save(); render(); }));
+  $('#addBtn').addEventListener('click', () => { V.adding = true; render(); });
+  if (V.adding || !P) {
+    wireUnknown('p');
+    $('#cancelAdd')?.addEventListener('click', () => { V.adding = false; render(); });
+    $('#addp').addEventListener('submit', async e => {
+      e.preventDefault();
+      const label = $('#p-label').value.trim();
+      if (!label) return $('#p-label').focus();
+      const b = await readBirthFull('p');
+      if (!b) return;
+      S.partners.push({ label, rel: $('#p-rel').value, ...b }); S.pi = S.partners.length - 1; V.adding = false; save(); render();
+    });
+  } else {
+    const svg = $('#wheel');
+    const links = V._syn.slice(0, 12);
+    drawWheel(svg, chart, { partner: V._them, links });
+    const openSyn = i => {
+      const a = V._syn[i]; const r = V._text(a);
+      highlight(svg, `a:${i}`);
+      openSheet(`<h2>${esc(n.planet[a.a])} ${esc(n.aspect[a.type])} ${esc(n.planet[a.b])}</h2>
+        <p class="fact"><span class="label">${esc(L.theFact)}</span>${esc(n.aspectNoun[a.type])} · ${L.orb} ${a.orb.toFixed(2)}° · ${esc(fmtDeg(chart.points[a.a], S.lang))} / ${esc(fmtDeg(V._them.points[a.b], S.lang))}</p>
+        <p class="label">${esc(L.whatItIs)}</p><p>${esc(r.edu)}</p><p class="label">${esc(L.inYourChart)}</p><p>${esc(r.personal)}</p>
+        <button class="link danger" id="rmP">${esc(L.remove)}: ${esc(P.label)}</button>`, () => highlight(svg, null));
+      $('#rmP').addEventListener('click', () => { S.partners.splice(S.pi, 1); S.pi = 0; save(); closeSheet(); render(); });
+    };
+    main.querySelectorAll('[data-syn]').forEach(b => b.addEventListener('click', () => openSyn(+b.dataset.syn)));
+    svg.addEventListener('click', e => { const k = e.target.closest('[data-k^="a:"]')?.dataset.k; if (k) openSyn(+k.slice(2)); });
+  }
+}
+
+// ---------- Sky now ----------
+let skyTimer = null;
+function renderSky(main) {
+  const L = t(), n = N();
+  const now = new Date();
+  const pos = positions(now);
+  const mp = moonPhase(now);
+  const names = { ...n.planet, Earth: S.lang === 'en' ? 'Earth' : 'Tierra' };
+  main.innerHTML = `
+  <section class="skyv">
+    <header class="chead"><h1>${esc(L.skyNow)}</h1><p class="muted small">${esc(new Intl.DateTimeFormat(S.lang === 'en' ? 'en-GB' : 'es-ES', { dateStyle: 'full', timeStyle: 'short' }).format(now))}</p></header>
+    <div class="skygrid">
+      <div class="orrwrap"><svg id="orr" class="orrery" role="img" aria-label="${esc(L.skyNow)}"></svg><p class="muted small">${esc(L.skyNowSub)}</p>${lens(artFor(dayDate(), 'sky', 0), S.lang, 'under')}</div>
+      <div>
+        <div class="card moonc">${globe('Moon', 104, { phase: mp.angle, alt: esc(L.moonPhase) })}<div><p class="label">${esc(L.moonPhase)}</p><p class="big">${Math.round(mp.illum * 100)}% ${esc(L.illum)}</p><p class="muted">${esc(fmtDeg(pos.Moon.lon, S.lang))}</p></div></div>
+        <table class="postable"><thead><tr><th></th><th>${esc(L.sign)}</th><th>${esc(L.constellation)}</th></tr></thead><tbody>
+        ${PLANETS.map(p => `<tr><td><span class="rg">${GLYPH[p]}${VS}</span> ${esc(n.planet[p])}${pos[p].retro ? ` <em class="rt">${esc(L.retro)}</em>` : ''}</td><td>${esc(fmtDeg(pos[p].lon, S.lang))}</td><td class="muted">${esc(constellationOf(p, now))}</td></tr>`).join('')}
+        </tbody></table>
+        ${lens(artFor(dayDate(), 'sky', 1), S.lang, 'aside')}
+        <div class="card"><p class="label">${esc(L.signVsConst)}</p><p class="small">${esc(L.signVsConstNote)}</p></div>
+      </div>
+    </div>
+  </section>`;
+  drawOrrery($('#orr'), now, names);
+  clearInterval(skyTimer);
+  skyTimer = setInterval(() => { if (V.tab === 'sky') drawOrrery($('#orr'), new Date(), names); else clearInterval(skyTimer); }, 60e3);
+}
+
+// ---------- You ----------
+function renderYou(main) {
+  const L = t(), p = S.profile;
+  const used = chart.houses?.system;
+  main.innerHTML = `
+  <section class="youv">
+    <header class="chead"><h1>${esc(L.you)}</h1><div class="chips">${demoBadge()}</div></header>
+    <div class="yougrid">
+      <form id="prof" class="card form">
+        <p class="label">${esc(L.profile)}</p>
+        ${birthForm(p, 'y')}
+        <p class="muted small">${esc(chart.place[0])} · ${chart.place[2].toFixed(2)}°, ${chart.place[3].toFixed(2)}° · ${esc(chart.place[4])} (${esc(chart.offset)}) · UTC ${esc(chart.utc.toISOString().slice(0, 16).replace('T', ' '))}</p>
+        <p class="pf-warn need" id="yErr" hidden></p>
+        <button class="btn primary" type="submit">${esc(L.save)}</button>
+      </form>
+      <div class="card form account">
+        <p class="label">${esc(A().account)}</p>
+        <p class="small">${esc(A().signedInAs(api.session()?.user?.email || S.email || ''))}</p>
+        <button class="btn quiet" type="button" id="exportBtn">${esc(A().exportData)}</button>
+        <button class="btn quiet" type="button" id="pwBtn">${esc(A().changePw)}</button>
+        <button class="btn quiet" type="button" id="outBtn">${esc(A().signOut)}</button>
+        <button class="link danger" type="button" id="delBtn">${esc(A().deleteAcc)}</button>
+      </div>
+      <div class="card form">
+        <p class="label">${esc(L.language)}</p>${langSwitch()}
+        <p class="label">${esc(L.notifications)}</p>
+        <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
+        <p class="muted small">${esc(L.notifNote)}</p>
+      </div>
+      <details class="card adv" id="adv" ${V.openAdv ? 'open' : ''}>
+        <summary><span class="label">${esc(L.advanced)}</span></summary>
+        <p class="label">${esc(L.houseSystem)}</p>
+        <div class="systems">${['placidus', 'porphyry', 'wholesign'].map(k => `
+          <label class="sys${S.houseSystem === k ? ' cur' : ''}"><input type="radio" name="hs" value="${k}" ${S.houseSystem === k ? 'checked' : ''}>
+            <span><b>${esc(L.systems[k][0])}</b>${used === k ? ` <em class="inuse">${esc(L.current)}</em>` : ''}<br><span class="muted small">${esc(L.systems[k][1])}</span></span></label>`).join('')}</div>
+        ${chart.houses?.fellBack ? `<p class="note">${esc(L.fallbackNote)}</p>` : ''}
+        ${!chart.timeKnown ? `<p class="note">${esc(L.noTimeNote)}</p>` : ''}
+      </details>
+      <div class="lenspair">${lens(artFor(dayDate(), 'you', 0), S.lang, 'under')}${lens(artFor(dayDate(), 'you', 1), S.lang, 'aside')}</div>
+      <details class="card aboutd" id="about">
+        <summary><span class="label">${esc(L.about)}</span></summary>
+        <div class="aboutbody">
+          <p class="label">${esc(L.aboutProto)}</p><p class="small">${esc(A().protoText)}</p>
+          <p class="label">${esc(L.astroLabel)}</p><p class="small">${esc(L.astroText)}</p>
+          <p class="label">${esc(L.aboutData)}</p><p class="small">${esc(A().dataText)}</p>
+          <div class="credits"><p class="label">${esc(L.credits)}</p><p class="small muted">${esc(L.creditsNote)}</p>
+            <ul>${CREDITS.map(([k, c]) => `<li><b>${esc(N().planet[k] || k)}</b> ${esc(c)}</li>`).join('')}${Object.keys(ART).map(k => `<li><b>${esc(artTitle(k, S.lang))}</b> ${esc(ART[k].src.startsWith('Met') ? `The Metropolitan Museum of Art, Open Access, ${ART[k].src}` : ART[k].src)} · ${esc(L.publicDomain)}</li>`).join('')}</ul></div>
+        </div>
+      </details>
+    </div>
+  </section>`;
+  V.openAdv = false;
+  wireUnknown('y', p); wireLang();
+  $('#prof').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = await readBirthFull('y'); if (!b) return;
+    const btn = e.submitter || $('#prof .btn.primary'); btn.disabled = true;
+    try {
+      const [row] = await api.rest(`birth_data?user_id=eq.${await myId()}`, { method: 'PATCH', body: toRow(b), prefer: 'return=representation' });
+      S.profile = fromRow(row); save(); chart = buildChart(S.profile); clearReadings(); render(); toast(L.recalcDone);
+    } catch (err) { console.error(err); btn.disabled = false; showErr('#yErr', err); }
+  });
+  main.querySelectorAll('[data-notif]').forEach(b => b.addEventListener('click', () => {
+    S.notif = b.dataset.notif; save(); C.today = null; saveSettings({ notifications: S.notif }); render();
+  }));
+  main.querySelectorAll('input[name=hs]').forEach(r => r.addEventListener('change', async () => {
+    S.houseSystem = r.value; save(); chart = buildChart(S.profile); clearReadings(); V.openAdv = true;
+    await saveSettings({ house_system: S.houseSystem }); render(); toast(L.recalcDone);
+  }));
+  $('#outBtn').addEventListener('click', doSignOut);
+  $('#pwBtn').addEventListener('click', () => { V.auth = 'newpw'; renderAuth(); });
+  $('#exportBtn').addEventListener('click', async e => {
+    e.target.disabled = true;
+    try {
+      const data = await api.rpc('export_my_data');
+      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), account: data, saved_on_this_device: { people: S.partners.map(({ label, rel, date, time, unknown, place }) => ({ label, rel, date, time, unknown, place })) } }, null, 2)], { type: 'application/json' });
+      download(blob, `my-data-${localISO()}.json`); toast(A().exportDone);
+    } catch (err) { console.error(err); toast(A().err[errKey(err)] || A().err.generic); }
+    e.target.disabled = false;
+  });
+  $('#delBtn').addEventListener('click', () => {
+    openSheet(`<h2>${esc(A().deleteTitle)}</h2><p>${esc(A().deleteText)}</p><div class="actions"><button class="btn danger" id="delYes">${esc(A().deleteConfirm)}</button><button class="btn quiet" id="delNo">${esc(L.cancel)}</button></div>`);
+    $('#delNo').addEventListener('click', () => closeSheet());
+    $('#delYes').addEventListener('click', async ev => {
+      ev.target.disabled = true;
+      try {
+        await api.rpc('delete_my_account');
+        api.dropSession();
+        S = { lang: S.lang, draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };
+        save(); chart = null; clearReadings(); V.synced = false; V.auth = 'up';
+        closeSheet(true); location.hash = ''; route(); toast(A().deleted);
+      } catch (err) { console.error(err); ev.target.disabled = false; toast(A().err[errKey(err)] || A().err.generic); }
+    });
+  });
+}
+
+// ---------- Sheet + toast ----------
+// The sheet is driven by a spring, not a CSS transition, so it can be grabbed and reversed at any moment
+// and continues at the finger's speed when released. Phones: bottom sheet. Desktop: side panel.
+const wide = matchMedia('(min-width: 900px)');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const SH = { x: 1, v: 0, raf: 0, target: 1 }; // x: 0 open .. 1 closed (fraction of the panel's travel)
+function travel() { const p = $('#sheetPanel'); return wide.matches ? p.offsetWidth + 24 : p.offsetHeight + 12; }
+function paintSheet() {
+  const p = $('#sheetPanel'), x = SH.x;
+  if (reduceMotion.matches) { p.style.transform = 'none'; p.style.opacity = String(1 - x); }
+  else { p.style.opacity = ''; p.style.transform = wide.matches ? `translateX(${x * travel()}px)` : `translateY(${x * travel()}px)`; }
+  $('#scrim').style.opacity = String(Math.max(0, 1 - x));
+}
+function springSheet(target, { velocity = 0, damping = 1, response = 0.38, done } = {}) {
+  cancelAnimationFrame(SH.raf);
+  SH.target = target; SH.v = velocity;
+  if (reduceMotion.matches) { damping = 1; response = 0.2; SH.v = 0; }
+  const k = (2 * Math.PI / response) ** 2, c = 4 * Math.PI * damping / response;
+  let last = performance.now();
+  const step = now => {
+    let dt = Math.min(0.064, (now - last) / 1000); last = now;
+    while (dt > 0) { const h = Math.min(dt, 1 / 240); SH.v += (-k * (SH.x - target) - c * SH.v) * h; SH.x += SH.v * h; dt -= h; }
+    if (Math.abs(SH.x - target) < 0.0015 && Math.abs(SH.v) < 0.01) { SH.x = target; SH.v = 0; paintSheet(); done && done(); return; }
+    paintSheet(); SH.raf = requestAnimationFrame(step);
+  };
+  SH.raf = requestAnimationFrame(step);
+}
+let onSheetClose = null;
+function openSheet(html, onClose) {
+  const sh = $('#sheet');
+  $('#sheetBody').innerHTML = html;
+  if (onSheetClose && onSheetClose !== onClose) onSheetClose();
+  onSheetClose = onClose || null;
+  if (sh.hidden) { sh.hidden = false; SH.x = 1; SH.v = 0; paintSheet(); }
+  sh.classList.add('open');
+  springSheet(0);
+  sh.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSheet()));
+  mountGlobes($('#sheetBody'));
+  $('#sheetBody').scrollTop = 0;
+  setTimeout(() => $('#sheetX').focus({ preventScroll: true }), 0);
+}
+function closeSheet(instant, velocity = 0) {
+  const sh = $('#sheet');
+  if (sh.hidden) return;
+  sh.classList.remove('open');
+  if (onSheetClose) { onSheetClose(); onSheetClose = null; }
+  if (instant) { cancelAnimationFrame(SH.raf); SH.x = 1; sh.hidden = true; return; }
+  springSheet(1, { velocity, done: () => { if (!sh.classList.contains('open')) sh.hidden = true; } });
+}
+let toastT;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// Drag to dismiss: the panel follows the finger 1:1 (grab offset kept), rubber-bands past open,
+// and on release projects momentum to pick open or closed, handing the finger's velocity to the spring.
+(function sheetGesture() {
+  const panel = $('#sheetPanel'), grip = $('#grip');
+  let start = null, hist = [], startX = 0;
+  const axis = e => wide.matches ? e.clientX : e.clientY;
+  const down = e => {
+    if (e.button > 0) return;
+    start = axis(e); startX = SH.x; hist = [[e.timeStamp, start]]; grip.setPointerCapture(e.pointerId);
+    cancelAnimationFrame(SH.raf);
+  };
+  const move = e => {
+    if (start == null) return;
+    const d = axis(e) - start;
+    const T = travel();
+    let x = startX + d / T;
+    if (x < 0) x = -Math.sqrt(-x * T) * 2.2 / T; // soft boundary past fully open
+    SH.x = x; paintSheet();
+    hist.push([e.timeStamp, axis(e)]); if (hist.length > 6) hist.shift();
+  };
+  const up = () => {
+    if (start == null) return;
+    start = null;
+    const [ta, ya] = hist[0], [tb, yb] = hist[hist.length - 1];
+    const vpx = tb > ta + 1 ? (yb - ya) / (tb - ta) * 1000 : 0; // px/s
+    const T = travel();
+    const projected = SH.x * T + (vpx / 1000) * 0.998 / (1 - 0.998);
+    const v = vpx / T; // in panel-travels per second
+    if (projected > T * 0.45) closeSheet(false, v);
+    else springSheet(0, { velocity: v, damping: Math.abs(vpx) > 300 ? 0.82 : 1, response: 0.32 });
+  };
+  grip.addEventListener('pointerdown', down); grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  $('#scrim').addEventListener('click', () => closeSheet());
+  $('#sheetX').addEventListener('click', () => closeSheet());
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  wide.addEventListener?.('change', () => { if (!$('#sheet').hidden) paintSheet(); });
+})();
+
+// iOS only shows :active press states when a touch listener exists.
+addEventListener('touchstart', () => { }, { passive: true });
+
+// ---------- Boot ----------
+// A link from an account email (confirm address, reset password) lands here first.
+if (S.profile && api.signedIn()) {
+  try { chart = buildChart(S.profile); } catch (e) { console.error(e); S.profile = null; }
+}
+addEventListener('hashchange', route);
+route();
+window.__booted = true;

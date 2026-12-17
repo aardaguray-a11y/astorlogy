@@ -1,0 +1,113 @@
+// The app's only link to the server: Supabase Auth (accounts), the database (your profile and birth data,
+// protected by row-level security) and the `engine` function, which writes every reading on the server.
+// Only the public project address and publishable key live here; both are meant to be public.
+export const API_CONFIG = {
+  url: 'https://xpbrwkchvbenwryoqcnz.supabase.co',
+  key: 'sb_publishable_4jhVUP88JCuXIyiOYXh24g_Pu-PYr45'
+};
+
+const SKEY = 'astorlogy-session';
+export class ApiError extends Error {
+  constructor(status, code, message) { super(message || code || `HTTP ${status}`); this.status = status; this.code = code || ''; }
+}
+
+let sess = null;
+try { sess = JSON.parse(localStorage.getItem(SKEY)); } catch { sess = null; }
+function store(s) {
+  sess = s;
+  try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch { }
+}
+function fromToken(r) {
+  return {
+    access_token: r.access_token, refresh_token: r.refresh_token,
+    expires_at: r.expires_at || Math.floor(Date.now() / 1000) + (r.expires_in || 3600),
+    user: r.user ? { id: r.user.id, email: r.user.email, verified: !!r.user.email_confirmed_at } : sess?.user || null
+  };
+}
+export const session = () => sess;
+export const signedIn = () => !!sess?.access_token;
+
+async function call(path, { method = 'POST', body, token, headers = {} } = {}) {
+  let res;
+  try {
+    res = await fetch(API_CONFIG.url + path, {
+      method,
+      headers: { apikey: API_CONFIG.key, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+  } catch { throw new ApiError(0, 'network', 'network'); }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) {
+    const code = data?.error_code || data?.code || data?.error || '';
+    throw new ApiError(res.status, String(code), data?.msg || data?.message || data?.error_description || '');
+  }
+  return data;
+}
+
+// Where links in account emails come back to: this page, whatever address it is served from.
+export const returnUrl = () => location.origin + location.pathname;
+
+// ---------- Accounts ----------
+export async function signUp(email, password, locale) {
+  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email, password, data: { locale } } });
+  // With email confirmation on (required), no session comes back until the address is verified.
+  if (r?.access_token) store(fromToken(r));
+  return { needsVerification: !r?.access_token };
+}
+export async function signIn(email, password) {
+  store(fromToken(await call('/auth/v1/token?grant_type=password', { body: { email, password } })));
+}
+export const resendVerification = email => call(`/auth/v1/resend?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { type: 'signup', email } });
+export const requestReset = email => call(`/auth/v1/recover?redirect_to=${encodeURIComponent(returnUrl())}`, { body: { email } });
+export async function setPassword(password) {
+  await call('/auth/v1/user', { method: 'PUT', body: { password }, token: await token() });
+}
+export async function signOut() {
+  const t = sess?.access_token;
+  store(null);
+  if (t) { try { await call('/auth/v1/logout?scope=local', { token: t }); } catch { } }
+}
+// Forget the session without calling the server (e.g. after the account was deleted).
+export const dropSession = () => store(null);
+
+// A link from an account email lands here with the session (or an error) in the address fragment.
+// Returns { type } ('signup', 'recovery', 'email_change', ...) or { error }, or null; always cleans the address.
+export function takeRedirect() {
+  const h = location.hash.slice(1);
+  if (!/(^|&)(access_token|error)=/.test(h)) return null;
+  const q = new URLSearchParams(h);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (q.get('error')) return { error: q.get('error_code') || q.get('error') };
+  store(fromToken({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_at: +q.get('expires_at') || 0, expires_in: +q.get('expires_in') || 3600 }));
+  return { type: q.get('type') || 'signup' };
+}
+
+// A valid access token, refreshed shortly before it expires. One refresh at a time.
+let refreshing = null;
+export async function token() {
+  if (!sess) throw new ApiError(401, 'signed_out');
+  if (sess.expires_at - 60 > Date.now() / 1000) return sess.access_token;
+  if (!refreshing) refreshing = call('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: sess.refresh_token } })
+    .then(r => { store(fromToken(r)); return sess.access_token; })
+    .catch(e => { if (e.status >= 400 && e.status < 500) store(null); throw e; })
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+export async function loadUser() {
+  const u = await call('/auth/v1/user', { method: 'GET', token: await token() });
+  store({ ...sess, user: { id: u.id, email: u.email, verified: !!u.email_confirmed_at } });
+  return sess.user;
+}
+
+// ---------- Your data (row-level security: only your own rows exist for you) ----------
+export async function rest(path, { method = 'GET', body, prefer } = {}) {
+  return call(`/rest/v1/${path}`, { method, body, token: await token(), headers: prefer ? { Prefer: prefer } : {} });
+}
+export const rpc = async (fn, args = {}) => rest(`rpc/${fn}`, { method: 'POST', body: args });
+
+// ---------- Readings (written on the server) ----------
+export async function engine(body) {
+  return call('/functions/v1/engine', { body, token: await token() });
+}
