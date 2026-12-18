@@ -54,5 +54,12 @@ window.addEventListener('error', function (e) { if (!window.__booted) window.__b
 </script>'''
 html = html.replace('<script src="js/astronomy.min.js"></script>\n<script type="module" src="js/app.js"></script>',
   boot_guard + '\n<script>\n' + ae + '\n</script>\n<script>\n"use strict";\n(function () {\n' + js + '\n})();\n</script>')
+# Scripts are allowed by hash, not by 'unsafe-inline' (FE-01): an injected <script> or inline handler won't run.
+import hashlib, base64
+hashes = []
+for body in re.findall(r'<script>(.*?)</script>', html, flags=re.S):
+    hashes.append("'sha256-" + base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode() + "'")
+assert html.count("script-src 'self' 'unsafe-inline'") == 1
+html = html.replace("script-src 'self' 'unsafe-inline'", "script-src 'self' " + ' '.join(hashes))
 open(os.path.join(src, '..', 'index.html'),'w').write(html)
 print(len(html))
