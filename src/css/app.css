@@ -596,6 +596,7 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 @media (hover: hover) { .beyond:hover .arr, .more:hover .arr { transform: translate(2px, -2px); } }
 .youv > .beyond { margin: 0 0 22px; }
 .read > .beyond { clear: both; }
+@media (max-width: 899px) { .today .read > .beyond { margin-bottom: -27px; } } /* bottom space = top space; the grid gap would otherwise double it */
 
 .subnav { margin: -6px 0 18px; }
 .backbtn { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -10px; padding: 0 12px 0 4px; border: 0; background: none; color: var(--ink); font-size: 16px; border-radius: 10px; transition: opacity .2s; }
