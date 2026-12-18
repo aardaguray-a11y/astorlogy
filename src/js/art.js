@@ -39,7 +39,7 @@ export const ART = {
   ferns: { ar: 900/684, fx: 0.5, fy: 0.55, z: 1.25, who: 'Ernst Haeckel', en: 'Filicinae (ferns)', es: 'Filicíneas (helechos)', date: '1904', src: 'Kunstformen der Natur, plate “Filicinae” (Wikimedia Commons)' },
 };
 const ART_KEYS = Object.keys(ART);
-const ART_PAGES = ['today', 'chart', 'together', 'sky', 'you'];
+const ART_PAGES = ['today', 'chart', 'together', 'sky', 'you', 'life']; // life: four slots (last page, so no overlap)
 
 // Today's picks: a shuffle artSeeded by the local date, so the selection changes once a day, not on every visit,
 // and no artwork appears twice anywhere in the app on the same day. Two per page.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RS1MEIE+KnXctlrpUjH0DlEydfiDR6YIeG9Cl+04HDw=' 'sha256-jrBfB7DlFg558rdAjQYTvDZCS9K3wPLwtthLIcagEsE=' 'sha256-sCUkSbwBusRJ45CFWLwsw1m7KUcbdzEs1MgIUAbx1qU=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RS1MEIE+KnXctlrpUjH0DlEydfiDR6YIeG9Cl+04HDw=' 'sha256-jrBfB7DlFg558rdAjQYTvDZCS9K3wPLwtthLIcagEsE=' 'sha256-5xxWw8PJ6cUD4FFKfV4OvOQCj8vrhtAQenPTpqQZRSs=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
@@ -607,6 +607,62 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 #repf textarea { width: 100%; padding: 10px 14px; border-radius: 4px; border: 0; background: var(--porcelain); box-shadow: 0 0 0 1px var(--line2) inset; font: inherit; font-size: 16px; resize: vertical; }
 .blklist .freq { padding: 6px 0; }
+
+/* Life (secondary screen, prototype). An editorial entry on Today and You, four perspectives, and a report.
+   Same paper, ink and lens as the rest of the app; no badges, no banners. */
+.beyond { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 6px 0 0; padding: 18px 0 16px; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); transition: opacity .2s; -webkit-touch-callout: none; }
+.beyond .bt { display: grid; gap: 3px; }
+.beyond .bh { font-family: var(--serif); font-size: 21px; line-height: 1.2; letter-spacing: -.01em; }
+.beyond .bs { font-size: 14px; color: var(--muted); line-height: 1.4; }
+.arr { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--out); }
+.beyond .arr { margin-top: 5px; }
+.beyond:active { opacity: .6; transition-duration: 0s; }
+@media (hover: hover) { .beyond:hover .arr, .more:hover .arr { transform: translate(2px, -2px); } }
+.youv > .beyond { margin: 0 0 22px; }
+.read > .beyond { clear: both; }
+
+.subnav { margin: -6px 0 18px; }
+.backbtn { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -10px; padding: 0 12px 0 4px; border: 0; background: none; color: var(--ink); font-size: 16px; border-radius: 10px; transition: opacity .2s; }
+.backbtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.backbtn:active { opacity: .5; transition-duration: 0s; }
+.lifehead { margin-bottom: 8px; }
+.lifehead .lede, .rephead .lede { text-align: left; margin: 8px 0 0; }
+.samplenote { margin: 14px 0 0; font: 400 11px/1.5 var(--mono); color: var(--muted); max-width: 46ch; }
+.lifesec { position: relative; padding: 26px 0 24px; border-top: 1px solid var(--line); }
+.lifehead + .lifesec { margin-top: 26px; }
+.lstop { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+.lifesec.flip .lstop { flex-direction: row-reverse; justify-content: flex-end; }
+.lens.life { margin: 0; --lz: clamp(96px, 27vw, 124px); }
+.lifesec .lens.life { margin-right: -4px; }
+.lifesec.flip .lens.life { margin: 0 0 0 -4px; }
+.lnum { margin: 0 0 8px; font: 400 11px/1 var(--mono); color: var(--muted); letter-spacing: .04em; }
+.lifesec h2 { font-size: 28px; margin: 0; }
+.lread { margin: 0; font-family: var(--serif); font-size: 18px; line-height: 1.45; color: #2b2b2b; text-wrap: pretty; }
+.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.more .arr { width: 15px; height: 15px; stroke-width: 1.6; }
+.more:active { opacity: .55; }
+
+.report .rephead h1 { font-size: clamp(30px, 8vw, 44px); line-height: 1.06; max-width: 16ch; text-wrap: balance; }
+.report .rephead .label { margin-bottom: 12px; }
+.report .lens.report { margin: 30px 0 26px; --lz: clamp(150px, 46vw, 210px); }
+.report .lens.report figcaption { max-width: 22ch; }
+.replede { margin: 0 0 26px; font-family: var(--serif); font-size: 21px; line-height: 1.42; max-width: 32em; }
+.reppart { padding: 18px 0 2px; border-top: 1px solid var(--line); }
+.reppart h2 { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.reppart p { margin: 0 0 16px; font-size: 16px; line-height: 1.6; max-width: 36em; }
+.pull { margin: 18px 0 30px; padding: 22px 0 0; border-top: 1px solid var(--ink); font-family: var(--serif); font-style: italic; font-size: 24px; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+.ahead ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 0; }
+.ahead li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.ahead li:first-child { border-top: 0; }
+.ahead .when { font: 400 11px/1.9 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.refs .refph { display: flex; gap: 8px; margin: 10px 0 10px; }
+.refs .refph i { width: 74px; height: 28px; border-radius: 14px; border: 1px dashed var(--line2); }
+@media (max-width: 360px) { .ahead li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+@media (min-width: 900px) {
+  .lifev { max-width: 680px; }
+  .lens.life { --lz: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .arr { transition: none; } }
 
 </style>
 </head>
@@ -2663,7 +2719,7 @@ const ART = {
   ferns: { ar: 900/684, fx: 0.5, fy: 0.55, z: 1.25, who: 'Ernst Haeckel', en: 'Filicinae (ferns)', es: 'Filicíneas (helechos)', date: '1904', src: 'Kunstformen der Natur, plate “Filicinae” (Wikimedia Commons)' },
 };
 const ART_KEYS = Object.keys(ART);
-const ART_PAGES = ['today', 'chart', 'together', 'sky', 'you'];
+const ART_PAGES = ['today', 'chart', 'together', 'sky', 'you', 'life']; // life: four slots (last page, so no overlap)
 
 // Today's picks: a shuffle artSeeded by the local date, so the selection changes once a day, not on every visit,
 // and no artwork appears twice anywhere in the app on the same day. Two per page.
@@ -3275,6 +3331,215 @@ async function unregister() {
 
 return { state, worker, register, enable, unregister, supported, platform };
 })();
+// ===== life.js =====
+__m["life"] = (function () {
+// Life: four personal perspectives (romance, family, work, sex & intimacy), a secondary screen reached from
+// "Beyond today" on Today and from "Life" on You. FRONTEND PROTOTYPE ONLY: every text here is a fixed,
+// illustrative sample written for founder review. Nothing is read from the chart or the server, and the page
+// says so plainly; it must never be presented as a personal reading.
+const { lens } = __m["art"];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const LIFE_KEYS = ['romance', 'family', 'work', 'intimacy'];
+
+const LIFE = {
+  en: {
+    beyond: 'Beyond today', beyondSub: 'Explore love, family, work and intimacy.',
+    life: 'Life', lifeSub: 'Four personal perspectives.',
+    back: 'Back', backLife: 'Life',
+    sample: 'Sample text for this prototype. These are illustrations, not readings of your chart.',
+    reportSample: 'Sample report. Placeholder content, not a reading of your chart.',
+    readMore: 'Read more', ahead: 'The months ahead', refs: 'In your chart',
+    refsNote: 'The placements behind this perspective will appear here.',
+    months: ['Next month', 'In two months', 'In three months'],
+    cat: {
+      romance: {
+        title: 'Romance',
+        short: 'You’re not bad at love. You’re very good at auditioning people for a role you never wrote down. Write it down.',
+        head: 'The script you never shared',
+        lede: 'Most disappointments in love are not about the other person. They are about a brief nobody was given.',
+        parts: [
+          ['The pattern', 'You notice everything and say almost none of it. Attention is your love language; announcement is not. So people fail tests they didn’t know they were sitting.'],
+          ['Where it shows up', 'In the second week, when the charm wears off and the small things start to count. A late reply becomes a verdict. A forgotten detail becomes evidence.'],
+          ['A better move', 'Say the quiet part kindly, early, and once. “I like it when you…” is not needy. It is information, and information is attractive.']
+        ],
+        quote: 'Being understood starts with being specific.',
+        ahead: ['Conversations land better than gestures.', 'An old pattern asks for a new ending.', 'Room for something unplanned.']
+      },
+      family: {
+        title: 'Family',
+        short: 'Eleven minutes after arriving home you are sixteen again. Not a flaw, just muscle memory. Change one line of the script.',
+        head: 'The role you were cast in',
+        lede: 'Families keep the first version of you on file. Updating it takes patience, not a speech.',
+        parts: [
+          ['The pattern', 'You were the reliable one, or the funny one, or the one who left. The role was useful once. It is just a little small for you now.'],
+          ['Where it shows up', 'Holidays, group chats, the way one sentence from a parent can undo a week of calm. The reaction is fast because it is old.'],
+          ['A better move', 'Don’t argue with the role. Quietly act outside it: one unexpected question, one boundary said warmly, one visit that ends on time.']
+        ],
+        quote: 'You can love where you come from and still edit the story.',
+        ahead: ['A good moment for an overdue call.', 'Listen for what is not being said.', 'Lighter, if you let it be.']
+      },
+      work: {
+        title: 'Work',
+        short: 'Your best idea this month will arrive disguised as an irritation. Before you complain about the process, sketch the better one.',
+        head: 'Irritation is a brief',
+        lede: 'What annoys you at work is usually pointing at something you could do better than the current way.',
+        parts: [
+          ['The pattern', 'You see the flaw before anyone else, and you say so before you have a fix. People hear criticism; you meant a proposal.'],
+          ['Where it shows up', 'Meetings that run long, handovers that lose things, tools everyone hates and nobody changes.'],
+          ['A better move', 'Write the alternative on one page. Send it without the essay about why the old way is wrong. Let the better idea do the arguing.']
+        ],
+        quote: 'Complaints are drafts. Finish one.',
+        ahead: ['Visibility for work done quietly.', 'A useful “no” saves a month.', 'Good timing for a bigger ask.']
+      },
+      intimacy: {
+        title: 'Sex & intimacy',
+        short: 'Desire likes a little mystery, and lately you’ve been running things like a well-kept calendar. Leave one evening unscheduled.',
+        head: 'Closeness without a schedule',
+        lede: 'Intimacy is less about technique than about attention, permission and a little surprise.',
+        parts: [
+          ['The pattern', 'You are generous and thoughtful, and sometimes so organised that there is no room left for curiosity.'],
+          ['Where it shows up', 'When closeness starts to feel like another task done well, rather than something you are actually in.'],
+          ['A better move', 'Say yes and no plainly, ask one real question, and leave space for something unplanned. Clarity is not the opposite of romance.']
+        ],
+        quote: 'Wanting and asking can happen in the same breath.',
+        ahead: ['Slower is better than more.', 'A conversation worth having in daylight.', 'Playfulness returns.']
+      }
+    }
+  },
+  es: {
+    beyond: 'Más allá de hoy', beyondSub: 'Explora el amor, la familia, el trabajo y la intimidad.',
+    life: 'Vida', lifeSub: 'Cuatro perspectivas personales.',
+    back: 'Atrás', backLife: 'Vida',
+    sample: 'Textos de muestra para este prototipo. Son ejemplos, no lecturas de tu carta.',
+    reportSample: 'Informe de muestra. Contenido provisional, no es una lectura de tu carta.',
+    readMore: 'Leer más', ahead: 'Los próximos meses', refs: 'En tu carta',
+    refsNote: 'Aquí aparecerán las posiciones que hay detrás de esta perspectiva.',
+    months: ['El mes que viene', 'Dentro de dos meses', 'Dentro de tres meses'],
+    cat: {
+      romance: {
+        title: 'Amor',
+        short: 'No se te da mal el amor. Se te da de maravilla hacer castings para un papel que nunca has escrito. Escríbelo.',
+        head: 'El guion que nunca enseñaste',
+        lede: 'Casi todas las decepciones amorosas no van de la otra persona. Van de unas instrucciones que nadie recibió.',
+        parts: [
+          ['El patrón', 'Te fijas en todo y no dices casi nada. Lo tuyo es prestar atención, no anunciarlo. Así que la gente suspende exámenes a los que no sabía que se presentaba.'],
+          ['Dónde se nota', 'En la segunda semana, cuando se pasa el encanto y empiezan a contar los detalles. Un mensaje tardío se convierte en sentencia. Un olvido, en prueba.'],
+          ['Mejor así', 'Di lo que callas con cariño, pronto y una sola vez. «Me gusta cuando…» no es pedir demasiado. Es información, y la información atrae.']
+        ],
+        quote: 'Para que te entiendan, primero hay que concretar.',
+        ahead: ['Las conversaciones llegan más que los gestos.', 'Un patrón de siempre pide otro final.', 'Hueco para algo no planeado.']
+      },
+      family: {
+        title: 'Familia',
+        short: 'A los once minutos de llegar a casa vuelves a tener dieciséis años. No es un defecto, es memoria muscular. Cambia una frase del guion.',
+        head: 'El papel que te tocó',
+        lede: 'La familia guarda la primera versión de ti. Actualizarla pide paciencia, no un discurso.',
+        parts: [
+          ['El patrón', 'Eras la persona responsable, o la graciosa, o la que se fue. El papel sirvió en su momento. Ahora te queda un poco pequeño.'],
+          ['Dónde se nota', 'En las fiestas, en el grupo de WhatsApp, en cómo una sola frase de tu madre o tu padre deshace una semana de calma. La reacción es rápida porque es antigua.'],
+          ['Mejor así', 'No discutas con el papel. Sal de él sin hacer ruido: una pregunta inesperada, un límite dicho con cariño, una visita que acaba a su hora.']
+        ],
+        quote: 'Puedes querer de dónde vienes y aun así corregir la historia.',
+        ahead: ['Buen momento para esa llamada pendiente.', 'Escucha lo que no se dice.', 'Más ligero, si lo dejas.']
+      },
+      work: {
+        title: 'Trabajo',
+        short: 'Tu mejor idea de este mes llegará disfrazada de fastidio. Antes de quejarte del proceso, dibuja uno mejor.',
+        head: 'El fastidio es un encargo',
+        lede: 'Lo que te molesta en el trabajo suele señalar algo que podrías hacer mejor que como se hace ahora.',
+        parts: [
+          ['El patrón', 'Ves el fallo antes que nadie y lo dices antes de tener la solución. Los demás oyen una crítica; tú querías proponer algo.'],
+          ['Dónde se nota', 'Reuniones que se alargan, traspasos en los que se pierden cosas, herramientas que todo el mundo odia y nadie cambia.'],
+          ['Mejor así', 'Escribe la alternativa en una página. Mándala sin el ensayo sobre por qué lo de antes está mal. Que la mejor idea discuta por ti.']
+        ],
+        quote: 'Las quejas son borradores. Termina uno.',
+        ahead: ['Se ve el trabajo hecho en silencio.', 'Un «no» a tiempo ahorra un mes.', 'Buen momento para pedir más.']
+      },
+      intimacy: {
+        title: 'Sexo e intimidad',
+        short: 'Al deseo le gusta un poco de misterio, y últimamente lo llevas todo como una agenda impecable. Deja una noche sin planes.',
+        head: 'Cercanía sin agenda',
+        lede: 'La intimidad tiene menos que ver con la técnica que con la atención, el permiso y alguna sorpresa.',
+        parts: [
+          ['El patrón', 'Pones atención y cuidado, y a veces lo organizas tanto que no queda sitio para la curiosidad.'],
+          ['Dónde se nota', 'Cuando la cercanía empieza a parecer otra tarea bien hecha, en lugar de algo en lo que de verdad estás.'],
+          ['Mejor así', 'Di sí y no con claridad, haz una pregunta de verdad y deja hueco para lo imprevisto. La claridad no está reñida con el romanticismo.']
+        ],
+        quote: 'Desear y pedir caben en la misma frase.',
+        ahead: ['Mejor despacio que más.', 'Una conversación que merece tenerse de día.', 'Vuelve el juego.']
+      }
+    }
+  }
+};
+
+const ARROW = '<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg>';
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+
+// The compact editorial entry used on Today ("Beyond today") and on You ("Life"). Opens the Life screen.
+function lifeEntry(title, sub, id) {
+  return `<a class="beyond" href="#life" id="${id}"><span class="bt"><span class="bh">${esc(title)}</span><span class="bs">${esc(sub)}</span></span>${ARROW}</a>`;
+}
+
+const backBtn = label => `<button type="button" class="backbtn" id="lifeBack">${CHEVRON}<span>${esc(label)}</span></button>`;
+
+// The Life screen: four sections, each with a heading, a short illustrative reading, a Read more link and a lens.
+// arts: four artwork keys, today's picks for this page (no repeats with other pages).
+function lifeHTML(lang, arts) {
+  const L = LIFE[lang] || LIFE.en;
+  return `
+  <section class="lifev">
+    <nav class="subnav">${backBtn(L.back)}</nav>
+    <header class="lifehead">
+      <h1>${esc(L.life)}</h1>
+      <p class="lede">${esc(L.lifeSub)}</p>
+      <p class="samplenote">${esc(L.sample)}</p>
+    </header>
+    ${LIFE_KEYS.map((k, i) => {
+      const c = L.cat[k];
+      return `<article class="lifesec${i % 2 ? ' flip' : ''}" aria-labelledby="ls-${k}">
+        <div class="lstop">
+          <div class="lsh"><p class="lnum">${String(i + 1).padStart(2, '0')}</p><h2 id="ls-${k}">${esc(c.title)}</h2></div>
+          ${lens(arts[i], lang, 'life', false)}
+        </div>
+        <p class="lread">${esc(c.short)}</p>
+        <a class="more" href="#life/${k}" aria-label="${esc(`${L.readMore}: ${c.title}`)}">${esc(L.readMore)}${ARROW}</a>
+      </article>`;
+    }).join('')}
+  </section>`;
+}
+
+// The Read more report: a visual prototype with static placeholder content.
+function lifeReportHTML(lang, key, art) {
+  const L = LIFE[lang] || LIFE.en, c = L.cat[key];
+  if (!c) return '';
+  return `
+  <section class="lifev report">
+    <nav class="subnav">${backBtn(L.backLife)}</nav>
+    <header class="rephead">
+      <p class="label">${esc(c.title)}</p>
+      <h1>${esc(c.head)}</h1>
+      <p class="samplenote">${esc(L.reportSample)}</p>
+    </header>
+    ${lens(art, lang, 'report')}
+    <p class="replede">${esc(c.lede)}</p>
+    ${c.parts.map(([h, p]) => `<section class="reppart"><h2>${esc(h)}</h2><p>${esc(p)}</p></section>`).join('')}
+    <blockquote class="pull">${esc(c.quote)}</blockquote>
+    <section class="card ahead">
+      <p class="label">${esc(L.ahead)}</p>
+      <ol>${c.ahead.map((x, i) => `<li><span class="when">${esc(L.months[i])}</span><span>${esc(x)}</span></li>`).join('')}</ol>
+    </section>
+    <section class="card refs">
+      <p class="label">${esc(L.refs)}</p>
+      <div class="refph" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p class="muted small">${esc(L.refsNote)}</p>
+    </section>
+  </section>`;
+}
+
+return { lifeEntry, lifeHTML, lifeReportHTML, LIFE_KEYS, LIFE };
+})();
 // ===== app.js =====
 __m["app"] = (function () {
 const { natalChart, positions, moonPhase, constellationOf, PLANETS, signOf, norm } = __m["astro"];
@@ -3292,6 +3557,7 @@ const api = __m["api"];
 const { AVATAR_KEYS, randomArt, avatarHTML, cleanImage } = __m["avatar"];
 const { FR } = __m["i18n-friends"];
 const push = __m["push"];
+const { LIFE, LIFE_KEYS, lifeEntry, lifeHTML, lifeReportHTML } = __m["life"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3422,7 +3688,12 @@ function route() {
   takeMomentLink();
   const h = location.hash.slice(1);
   if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
-  V.tab = TABS.includes(h) ? h : 'today';
+  // Life is a secondary screen, not a sixth tab: the tab you came from stays selected (You when opened directly).
+  if (h === 'life' || (h.startsWith('life/') && LIFE_KEYS.includes(h.slice(5)))) {
+    const was = $('#main').dataset.view;
+    if (!TABS.includes(was) && !depthOf(was)) V.tab = 'you';
+    V.page = h;
+  } else { V.page = null; V.tab = TABS.includes(h) ? h : 'today'; }
   if (!api.signedIn()) {
     if (V.auth === 'newpw') V.auth = 'up';
     return renderAuth();
@@ -3451,14 +3722,24 @@ function loadingScreen(err) {
   $('#retry')?.addEventListener('click', route);
 }
 
+// Depth of a view: tabs are 0, Life 1, a Life report 2. Going deeper arrives from the right, coming back from the left.
+const depthOf = v => v === 'life' ? 1 : String(v).startsWith('life/') ? 2 : 0;
+V.from = {};
 function render(dir) {
   const main = $('#main');
-  const prev = TABS.indexOf(main.dataset.view);
-  if (main.dataset.view !== V.tab) { scrollTo(0, 0); if (dir == null && prev >= 0) dir = Math.sign(TABS.indexOf(V.tab) - prev); }
-  main.dataset.view = V.tab;
+  const view = V.page || V.tab, was = main.dataset.view;
+  const prev = TABS.indexOf(was);
+  if (was !== view) {
+    scrollTo(0, 0);
+    if (depthOf(view) > depthOf(was)) V.from[view] = was;
+    if (dir == null && (depthOf(view) || depthOf(was))) dir = Math.sign(depthOf(view) - depthOf(was));
+    else if (dir == null && prev >= 0) dir = Math.sign(TABS.indexOf(view) - prev);
+  }
+  main.dataset.view = view;
   closeSheet(true);
   dialStop && dialStop(); dialStop = null;
-  ({ today: renderToday, chart: renderChart, together: renderTogether, sky: renderSky, you: renderYou })[V.tab](main);
+  if (V.page) renderLife(main);
+  else ({ today: renderToday, chart: renderChart, together: renderTogether, sky: renderSky, you: renderYou })[V.tab](main);
   mountGlobes(main);
   // Shared-axis transition: the new view arrives from the side of the tab you moved toward.
   main.style.setProperty('--dx', `${(dir || 0) * 18}px`);
@@ -3859,6 +4140,7 @@ function renderToday(main) {
         </article>
         <p class="lenscap">${esc(L.lensWord)} · ${esc(artTitle(art, S.lang))}</p>
         ${lens(art2, S.lang, 'aside')}
+        ${lifeEntry(LIFE[S.lang].beyond, LIFE[S.lang].beyondSub, 'beyondToday')}
       </div>
     </div>
     <aside class="side">
@@ -4579,6 +4861,7 @@ function renderYou(main) {
       const unsure = k === 'Moon' && !chart.timeKnown && chart.moonRange && signOf(chart.moonRange[0]) !== signOf(chart.moonRange[1]);
       return `<a class="b3" href="#chart"><span class="b3g">${k === 'Asc' ? SIGN_GLYPH[signOf(lon)] + VS : GLYPH[k] + VS}</span><span class="b3l">${esc(lab)}</span><span class="b3s">${esc(n.sign[signOf(lon)])}${unsure ? ' ?' : ''}</span></a>`;
     }).join('')}</div>
+    ${lifeEntry(LIFE[S.lang].life, LIFE[S.lang].lifeSub, 'lifeYou')}
     <div class="yougrid">
       <form id="pers" class="card form" novalidate>
         <p class="label">${esc(AL.personal)}</p>
@@ -4722,6 +5005,19 @@ function renderYou(main) {
         closeSheet(true); location.hash = ''; route(); toast(A().deleted);
       } catch (err) { console.error(err); ev.target.disabled = false; toast(A().err[errKey(err)] || A().err.generic); }
     });
+  });
+}
+
+// ---------- Life (secondary screen: frontend prototype with fixed sample text, no personal data) ----------
+function renderLife(main) {
+  const day = dayDate();
+  const arts = LIFE_KEYS.map((_, i) => artFor(day, 'life', i));
+  const key = V.page.startsWith('life/') ? V.page.slice(5) : null;
+  main.innerHTML = key ? lifeReportHTML(S.lang, key, arts[LIFE_KEYS.indexOf(key)]) : lifeHTML(S.lang, arts);
+  // Back returns along the way you came (keeps the scroll position of Today or You); a direct link goes up a level.
+  $('#lifeBack').addEventListener('click', () => {
+    const parent = key ? 'life' : V.tab;
+    if (V.from[V.page] === parent) history.back(); else location.hash = parent;
   });
 }
 
