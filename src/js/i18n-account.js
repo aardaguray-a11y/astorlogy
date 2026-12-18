@@ -53,7 +53,6 @@ export const ACC = {
     dataText: 'Planet positions are calculated with Astronomy Engine, accurate to about one arcminute. Western tropical zodiac. Birth times are converted to UTC with the historical time zone of the birthplace. Readings are written on our server; your account data is stored in the EU (Frankfurt).',
     protoText: 'This is an early version, still in development. Features, readings and design may change.',
     // notifications (moments)
-    momentLabel: 'Moment', momentGone: 'This moment is no longer available.',
     pushTitle: 'Moments', pushInvite: 'Short notes when today’s sky touches your chart, timed to when it happens.',
     pushTurnOn: 'Turn on notifications', pushLater: 'Not now',
     pushOn: 'Notifications are on for this device.', pushOffDevice: 'Notifications are off for this device.',
@@ -113,7 +112,6 @@ export const ACC = {
     partnerNote: 'Se guarda solo en este dispositivo. Sus datos llegan a nuestro servidor solo para calcular esta lectura y nunca se guardan allí.',
     dataText: 'Las posiciones planetarias se calculan con Astronomy Engine, con una precisión de un minuto de arco. Zodiaco tropical occidental. La hora de nacimiento se pasa a UTC con el huso horario histórico del lugar de nacimiento. Las lecturas se escriben en nuestro servidor; los datos de tu cuenta se guardan en la UE (Fráncfort).',
     protoText: 'Es una versión temprana, todavía en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar.',
-    momentLabel: 'Momento', momentGone: 'Este momento ya no está disponible.',
     pushTitle: 'Momentos', pushInvite: 'Notas breves cuando el cielo de hoy toca tu carta, justo cuando ocurre.',
     pushTurnOn: 'Activar notificaciones', pushLater: 'Ahora no',
     pushOn: 'Las notificaciones están activadas en este dispositivo.', pushOffDevice: 'Las notificaciones están desactivadas en este dispositivo.',

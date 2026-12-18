@@ -162,7 +162,6 @@ function route() {
   document.body.classList.remove('onboarding');
   renderNav();
   render();
-  if (V.moment) openMoment(V.moment);
 }
 
 function loadingScreen(err) {
@@ -626,29 +625,11 @@ function refreshPush() {
   if (api.signedIn() && S.notif === 'all' && push.state() === 'on') push.register().catch(e => console.warn(e));
 }
 
-// A tapped notification: #moment=<id>. Only a moment the server already delivered can be opened.
-const MOMENT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// A tapped notification opens Today. Older notifications may still carry #moment=<id>: they land on Today too.
 function takeMomentLink() {
-  const h = location.hash.slice(1);
-  if (!h.startsWith('moment=')) return;
-  const id = h.slice(7);
-  if (MOMENT_RE.test(id)) V.moment = id;
-  history.replaceState(null, '', location.pathname + location.search + '#today');
+  if (location.hash.startsWith('#moment=')) history.replaceState(null, '', location.pathname + location.search + '#today');
 }
-async function openMoment(id) {
-  V.moment = null;
-  let m;
-  try { m = await api.engine({ action: 'moment', id }); }
-  catch (e) { console.warn(e); toast(e.status === 404 ? A().momentGone : (A().err[errKey(e)] || A().err.generic)); return; }
-  openSheet(`<article class="momentv reg-${esc(m.register || '')}">
-    <p class="label">${esc(A().momentLabel)}</p>
-    <h2 class="headline">${esc(m.title)}</h2>
-    <p class="mvoice">${esc(m.body)}</p>
-    <p class="skynote"><span class="label">${esc(t().skyNote)}</span><span>${esc(m.sky)}</span></p>
-    <p class="btl">${esc(m.reading)}</p>
-  </article>`);
-}
-navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.moment && MOMENT_RE.test(e.data.moment)) { V.moment = e.data.moment; route(); } });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.today) location.hash = 'today'; });
 
 const ASPG = { conj: '☌', sex: '⚹', sq: '□', tri: '△', opp: '☍' };
 const aspectGlyph = k => ASPG[k] + VS;

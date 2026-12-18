@@ -166,9 +166,6 @@ canvas.globe.ready { opacity: 1; }
 .pushcard p { margin: 6px 0 0; }
 .pushcard .actions { margin-top: 14px; }
 #pushSlot { margin-top: 10px; }
-.momentv .headline { font-size: clamp(22px, 5.4vw, 28px); margin: 6px 0 8px; }
-.momentv .mvoice { margin: 0 0 14px; font-size: 17px; line-height: 1.45; }
-.momentv .btl { margin-top: 16px; }
 .emptyart { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; }
 .emptyart .hare { width: 54px; flex: none; }
 .emptyart .owl { width: 76px; flex: none; }

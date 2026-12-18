@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RS1MEIE+KnXctlrpUjH0DlEydfiDR6YIeG9Cl+04HDw=' 'sha256-jrBfB7DlFg558rdAjQYTvDZCS9K3wPLwtthLIcagEsE=' 'sha256-D9KF4iU3ehqZ3K0PsBU8JmyhU7XeUvert8hn3nSudeA=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RS1MEIE+KnXctlrpUjH0DlEydfiDR6YIeG9Cl+04HDw=' 'sha256-jrBfB7DlFg558rdAjQYTvDZCS9K3wPLwtthLIcagEsE=' 'sha256-sCUkSbwBusRJ45CFWLwsw1m7KUcbdzEs1MgIUAbx1qU=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
@@ -190,9 +190,6 @@ canvas.globe.ready { opacity: 1; }
 .pushcard p { margin: 6px 0 0; }
 .pushcard .actions { margin-top: 14px; }
 #pushSlot { margin-top: 10px; }
-.momentv .headline { font-size: clamp(22px, 5.4vw, 28px); margin: 6px 0 8px; }
-.momentv .mvoice { margin: 0 0 14px; font-size: 17px; line-height: 1.45; }
-.momentv .btl { margin-top: 16px; }
 .emptyart { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; }
 .emptyart .hare { width: 54px; flex: none; }
 .emptyart .owl { width: 76px; flex: none; }
@@ -1406,7 +1403,6 @@ const ACC = {
     dataText: 'Planet positions are calculated with Astronomy Engine, accurate to about one arcminute. Western tropical zodiac. Birth times are converted to UTC with the historical time zone of the birthplace. Readings are written on our server; your account data is stored in the EU (Frankfurt).',
     protoText: 'This is an early version, still in development. Features, readings and design may change.',
     // notifications (moments)
-    momentLabel: 'Moment', momentGone: 'This moment is no longer available.',
     pushTitle: 'Moments', pushInvite: 'Short notes when today’s sky touches your chart, timed to when it happens.',
     pushTurnOn: 'Turn on notifications', pushLater: 'Not now',
     pushOn: 'Notifications are on for this device.', pushOffDevice: 'Notifications are off for this device.',
@@ -1466,7 +1462,6 @@ const ACC = {
     partnerNote: 'Se guarda solo en este dispositivo. Sus datos llegan a nuestro servidor solo para calcular esta lectura y nunca se guardan allí.',
     dataText: 'Las posiciones planetarias se calculan con Astronomy Engine, con una precisión de un minuto de arco. Zodiaco tropical occidental. La hora de nacimiento se pasa a UTC con el huso horario histórico del lugar de nacimiento. Las lecturas se escriben en nuestro servidor; los datos de tu cuenta se guardan en la UE (Fráncfort).',
     protoText: 'Es una versión temprana, todavía en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar.',
-    momentLabel: 'Momento', momentGone: 'Este momento ya no está disponible.',
     pushTitle: 'Momentos', pushInvite: 'Notas breves cuando el cielo de hoy toca tu carta, justo cuando ocurre.',
     pushTurnOn: 'Activar notificaciones', pushLater: 'Ahora no',
     pushOn: 'Las notificaciones están activadas en este dispositivo.', pushOffDevice: 'Las notificaciones están desactivadas en este dispositivo.',
@@ -3446,7 +3441,6 @@ function route() {
   document.body.classList.remove('onboarding');
   renderNav();
   render();
-  if (V.moment) openMoment(V.moment);
 }
 
 function loadingScreen(err) {
@@ -3910,29 +3904,11 @@ function refreshPush() {
   if (api.signedIn() && S.notif === 'all' && push.state() === 'on') push.register().catch(e => console.warn(e));
 }
 
-// A tapped notification: #moment=<id>. Only a moment the server already delivered can be opened.
-const MOMENT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// A tapped notification opens Today. Older notifications may still carry #moment=<id>: they land on Today too.
 function takeMomentLink() {
-  const h = location.hash.slice(1);
-  if (!h.startsWith('moment=')) return;
-  const id = h.slice(7);
-  if (MOMENT_RE.test(id)) V.moment = id;
-  history.replaceState(null, '', location.pathname + location.search + '#today');
+  if (location.hash.startsWith('#moment=')) history.replaceState(null, '', location.pathname + location.search + '#today');
 }
-async function openMoment(id) {
-  V.moment = null;
-  let m;
-  try { m = await api.engine({ action: 'moment', id }); }
-  catch (e) { console.warn(e); toast(e.status === 404 ? A().momentGone : (A().err[errKey(e)] || A().err.generic)); return; }
-  openSheet(`<article class="momentv reg-${esc(m.register || '')}">
-    <p class="label">${esc(A().momentLabel)}</p>
-    <h2 class="headline">${esc(m.title)}</h2>
-    <p class="mvoice">${esc(m.body)}</p>
-    <p class="skynote"><span class="label">${esc(t().skyNote)}</span><span>${esc(m.sky)}</span></p>
-    <p class="btl">${esc(m.reading)}</p>
-  </article>`);
-}
-navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.moment && MOMENT_RE.test(e.data.moment)) { V.moment = e.data.moment; route(); } });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.today) location.hash = 'today'; });
 
 const ASPG = { conj: '☌', sex: '⚹', sq: '□', tri: '△', opp: '☍' };
 const aspectGlyph = k => ASPG[k] + VS;
