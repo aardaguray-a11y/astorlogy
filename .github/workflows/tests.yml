@@ -31,4 +31,4 @@ jobs:
           ! grep -rlE "buildDailyBrief|MOTIFS|QUIET_HOUSE|planetReading|compatGlance" --exclude-dir=.git --exclude=tests.yml .
       - name: No upcoming notification content or previews in the app
         run: |
-          ! grep -rnE "moments-card|momentsNote|noMoments|selectMoments|momentCandidates|HOUSE_VOICE|push_queue|send_at" --exclude-dir=.git --exclude=tests.yml .
+          ! grep -rnE "moments-card|momentsNote|noMoments|selectMoments|momentCandidates|HOUSE_VOICE|PLANET_VOICE|INGRESS_VOICE|dayCandidates|selectDay|personalEvents|push_queue|send_at" --exclude-dir=.git --exclude=tests.yml .

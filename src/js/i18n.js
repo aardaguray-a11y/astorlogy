@@ -50,7 +50,7 @@ export const UI = {
     moonPhase: 'Moon', illum: 'lit',
     profile: 'Birth data', name: 'First name (optional, never shared)', date: 'Date of birth', time: 'Time of birth', unknownTime: 'I don’t know my birth time',
     place: 'Place of birth', search: 'Search a city', save: 'Save and recalculate', language: 'Language',
-    notifications: 'Notifications', notifAll: 'All moments', notifMorning: 'Morning only', notifOff: 'Off', notifNote: 'Moments are short notes that arrive when today’s sky touches your chart, timed to when it happens. Some days are quiet. Morning only keeps your daily reading and turns moments off.',
+    notifications: 'Notifications', notifAll: 'On', notifOff: 'Off', notifNote: 'Moments are short notes that arrive when today’s sky touches your chart, timed to when it happens. Some days are quiet. Your daily reading is there either way.',
     advanced: 'Advanced settings', houseSystem: 'House system', current: 'In use',
     systems: {
       placidus: ['Placidus', 'Divides the sky by time: each house is a third of the time a point takes to rise to its highest point or to set. The most common modern system. Default.'],
@@ -119,7 +119,7 @@ export const UI = {
     moonPhase: 'Luna', illum: 'iluminada',
     profile: 'Datos de nacimiento', name: 'Nombre (opcional, nunca se comparte)', date: 'Fecha de nacimiento', time: 'Hora de nacimiento', unknownTime: 'No sé mi hora de nacimiento',
     place: 'Lugar de nacimiento', search: 'Busca una ciudad', save: 'Guardar y recalcular', language: 'Idioma',
-    notifications: 'Notificaciones', notifAll: 'Todos los momentos', notifMorning: 'Solo por la mañana', notifOff: 'Desactivadas', notifNote: 'Los momentos son notas breves que llegan cuando el cielo de hoy toca tu carta, justo cuando ocurre. Algunos días no llega ninguno. Solo por la mañana mantiene tu lectura diaria y desactiva los momentos.',
+    notifications: 'Notificaciones', notifAll: 'Activadas', notifOff: 'Desactivadas', notifNote: 'Los momentos son notas breves que llegan cuando el cielo de hoy toca tu carta, justo cuando ocurre. Algunos días no llega ninguno. Tu lectura diaria está ahí de todos modos.',
     advanced: 'Ajustes avanzados', houseSystem: 'Sistema de casas', current: 'En uso',
     systems: {
       placidus: ['Placidus', 'Divide el cielo por tiempo: cada casa es un tercio de lo que tarda un punto en subir a lo más alto o en ponerse. El sistema moderno más usado. Por defecto.'],
