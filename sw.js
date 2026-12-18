@@ -22,13 +22,14 @@ self.addEventListener('push', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const { id, ack } = e.notification.data || {};
-  const url = new URL('./' + (id ? '#moment=' + id : '#today'), self.registration.scope).href;
+  const { ack } = e.notification.data || {};
+  // A notification is complete in itself: tapping it opens Today (no separate notification page).
+  const url = new URL('./#today', self.registration.scope).href;
   e.waitUntil((async () => {
     if (ack) post({ action: 'ack', t: ack, k: 'click' });
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const here = wins.find(w => w.url.startsWith(self.registration.scope));
-    if (here) { await here.focus(); return here.navigate(url).catch(() => here.postMessage({ moment: id })); }
+    if (here) { await here.focus(); return here.navigate(url).catch(() => here.postMessage({ today: true })); }
     return self.clients.openWindow(url);
   })());
 });
