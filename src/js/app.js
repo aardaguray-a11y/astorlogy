@@ -26,6 +26,7 @@ let S = load() || {
   lang: (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en',
   draft: null, profile: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0
 };
+if (S.notif !== 'all' && S.notif !== 'off') S.notif = 'off'; // notifications are on or off ("Morning only" is gone)
 let V = { tab: 'today', softer: false, sel: null, chartList: 'planets', compSel: null, adding: false, auth: S.email ? 'in' : 'up', synced: false };
 let chart = null;
 // Readings from the server, kept for this visit.
@@ -439,7 +440,7 @@ const ME_COLS = 'locale,house_system,notifications,display_name,username,avatar_
 async function sync() {
   const [prof] = await api.rest(`profiles?select=${ME_COLS}`);
   const [row] = await api.rest('birth_data?select=*');
-  if (prof) { S.me = prof; S.lang = LOCALE_IN[prof.locale] || S.lang; S.houseSystem = prof.house_system; S.notif = prof.notifications; }
+  if (prof) { S.me = prof; S.lang = LOCALE_IN[prof.locale] || S.lang; S.houseSystem = prof.house_system; S.notif = prof.notifications === 'all' ? 'all' : 'off'; }
   S.profile = row ? fromRow(row) : null;
   if (row) S.draft = null;
   save();
@@ -1345,7 +1346,7 @@ function renderYou(main) {
         <p class="label">${esc(AL.preferences)}</p>
         <p class="sublabel">${esc(L.language)}</p>${langSwitch()}
         <p class="sublabel">${esc(L.notifications)}</p>
-        <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
+        <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
         <p class="muted small">${esc(L.notifNote)}</p>
         <div id="pushSlot">${pushStatusHTML()}</div>
       </div>
