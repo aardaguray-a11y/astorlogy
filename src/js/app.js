@@ -1447,9 +1447,15 @@ function renderYou(main) {
     $('#delYes').addEventListener('click', async ev => {
       ev.target.disabled = true;
       try {
-        if (S.me?.avatar_kind === 'upload') await api.removeAvatar(await myId());
         await push.unregister();
-        await api.rpc('delete_my_account');
+        // The server removes the uploaded picture and then the account, in one step that can be retried.
+        // Fallback for an older server without that step: the previous two calls.
+        try { await api.engine({ action: 'delete_account', confirm: 'delete' }); }
+        catch (e2) {
+          if (!(e2.status === 400 && e2.code === 'action')) throw e2;
+          if (S.me?.avatar_kind === 'upload') await api.removeAvatar(await myId());
+          await api.rpc('delete_my_account');
+        }
         api.dropSession();
         S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };
         save(); chart = null; clearReadings(); V.synced = false; V.auth = 'up'; V.avatarUrl = ''; AV = null;
