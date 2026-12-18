@@ -4,8 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src blob:; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sky">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Astrology app</title>
 <meta name="claude:search" content="An early version of a premium astrology app with a daily reading, an interactive natal chart wheel, compatibility between two charts, and a live view of the sky. Planet positions are calculated in the browser; readings are written on the server for signed-in accounts. Light, editorial, museum-catalogue design with NASA planet photography in English and Spanish, built for phones and desktop.">
 <meta property="og:type" content="website">
@@ -180,13 +187,12 @@ canvas.globe.ready { opacity: 1; }
 .btl { font-family: var(--serif); font-size: 21px; line-height: 1.5; font-weight: 400; margin: 8px 0 0; max-width: 34em; color: #3d403b; }
 .daynav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; }
 .side .card .label:first-child { color: var(--ink); }
-.moments { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
-.moment { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: start; }
-.moment time { font-size: 14px; color: var(--muted); padding-top: 12px; font-variant-numeric: tabular-nums; }
-.notif { padding: 12px 14px; border-radius: 4px; background: rgba(255, 255, 255, .86); box-shadow: var(--raise); }
-.notif .nt { margin: 0; font-size: 15px; line-height: 1.4; }
-.notif .ns { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
-.moment .notif { border-left: 2px solid var(--ink); }
+.pushcard p { margin: 6px 0 0; }
+.pushcard .actions { margin-top: 14px; }
+#pushSlot { margin-top: 10px; }
+.momentv .headline { font-size: clamp(22px, 5.4vw, 28px); margin: 6px 0 8px; }
+.momentv .mvoice { margin: 0 0 14px; font-size: 17px; line-height: 1.45; }
+.momentv .btl { margin-top: 16px; }
 .emptyart { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; }
 .emptyart .hare { width: 54px; flex: none; }
 .emptyart .owl { width: 76px; flex: none; }
@@ -1201,8 +1207,6 @@ const UI = {
     notToday: 'Not today', notTodayDone: 'Swapped for a softer one from the same sky.', share: 'Share card', report: 'This crossed a line',
     reported: 'Thanks. In the live app this goes to a human editor.',
     exact: 'exact', exactAt: 'exact at', applying: 'building', separating: 'easing',
-    moments: 'Moments today', momentsNote: 'Prototype: in the app these arrive as notifications.',
-    noMoments: 'No qualifying moments today. That is a valid number.',
     register: { roast: 'Roast', boost: 'Boost', celebrate: 'Celebrate', charm: 'Charm', steady: 'Steady' },
     noStrong: 'No transit clears the threshold today, so the voice defaults to Roast.',
     strongest: 'Strongest transit today',
@@ -1222,7 +1226,7 @@ const UI = {
     moonPhase: 'Moon', illum: 'lit',
     profile: 'Birth data', name: 'First name (optional, never shared)', date: 'Date of birth', time: 'Time of birth', unknownTime: 'I don’t know my birth time',
     place: 'Place of birth', search: 'Search a city', save: 'Save and recalculate', language: 'Language',
-    notifications: 'Notifications', notifAll: 'All moments', notifMorning: 'Morning only', notifOff: 'Off', notifNote: 'Prototype: this setting is saved but nothing is sent.',
+    notifications: 'Notifications', notifAll: 'All moments', notifMorning: 'Morning only', notifOff: 'Off', notifNote: 'Moments are short notes that arrive when today’s sky touches your chart, timed to when it happens. Some days are quiet. Morning only keeps your daily reading and turns moments off.',
     advanced: 'Advanced settings', houseSystem: 'House system', current: 'In use',
     systems: {
       placidus: ['Placidus', 'Divides the sky by time: each house is a third of the time a point takes to rise to its highest point or to set. The most common modern system. Default.'],
@@ -1232,7 +1236,7 @@ const UI = {
     recalcDone: 'Chart, interpretations and moments recalculated.',
     aboutData: 'About the data',
     aboutText: 'Planet positions are calculated in your browser with Astronomy Engine, accurate to about one arcminute. Western tropical zodiac. Birth times are converted to UTC with the historical time zone of the birthplace.',
-    about: 'About', aboutProto: 'This prototype', aboutProtoText: 'This is an early prototype, still in development. Features, readings and design may change, and moments are not yet sent as notifications.', astroLabel: 'Astrology', astroText: 'Astrology is presented as entertainment and reflection, not prediction. Nothing here promises luck, success, romance or misfortune.',
+    about: 'About', aboutProto: 'This prototype', aboutProtoText: 'This is an early prototype, still in development. Features, readings and design may change.', astroLabel: 'Astrology', astroText: 'Astrology is presented as entertainment and reflection, not prediction. Nothing here promises luck, success, romance or misfortune.',
     onboardTitle: 'Your sky, read properly.',
     onboardSub: 'Tell us when and where you were born. We calculate the real sky at that moment, and today’s sky against it.',
     begin: 'Calculate my chart', demoProfile: 'Use demo birth data',
@@ -1272,8 +1276,6 @@ const UI = {
     notToday: 'Hoy no', notTodayDone: 'Cambiado por uno más suave del mismo cielo.', share: 'Tarjeta para compartir', report: 'Esto se ha pasado',
     reported: 'Gracias. En la app real, esto lo revisa una persona del equipo editorial.',
     exact: 'exacto', exactAt: 'exacto a las', applying: 'acercándose', separating: 'alejándose',
-    moments: 'Momentos de hoy', momentsNote: 'Prototipo: en la app llegarán como notificaciones.',
-    noMoments: 'Hoy no hay momentos que lo merezcan. Cero también es una cifra válida.',
     register: { roast: 'Zasca', boost: 'Impulso', celebrate: 'Brindis', charm: 'Encanto', steady: 'Calma' },
     noStrong: 'Hoy ningún tránsito supera el umbral, así que la voz vuelve a su registro de zasca.',
     strongest: 'Tránsito más fuerte de hoy',
@@ -1293,7 +1295,7 @@ const UI = {
     moonPhase: 'Luna', illum: 'iluminada',
     profile: 'Datos de nacimiento', name: 'Nombre (opcional, nunca se comparte)', date: 'Fecha de nacimiento', time: 'Hora de nacimiento', unknownTime: 'No sé mi hora de nacimiento',
     place: 'Lugar de nacimiento', search: 'Busca una ciudad', save: 'Guardar y recalcular', language: 'Idioma',
-    notifications: 'Notificaciones', notifAll: 'Todos los momentos', notifMorning: 'Solo por la mañana', notifOff: 'Desactivadas', notifNote: 'Prototipo: el ajuste se guarda, pero no se envía nada.',
+    notifications: 'Notificaciones', notifAll: 'Todos los momentos', notifMorning: 'Solo por la mañana', notifOff: 'Desactivadas', notifNote: 'Los momentos son notas breves que llegan cuando el cielo de hoy toca tu carta, justo cuando ocurre. Algunos días no llega ninguno. Solo por la mañana mantiene tu lectura diaria y desactiva los momentos.',
     advanced: 'Ajustes avanzados', houseSystem: 'Sistema de casas', current: 'En uso',
     systems: {
       placidus: ['Placidus', 'Divide el cielo por tiempo: cada casa es un tercio de lo que tarda un punto en subir a lo más alto o en ponerse. El sistema moderno más usado. Por defecto.'],
@@ -1303,7 +1305,7 @@ const UI = {
     recalcDone: 'Carta, interpretaciones y momentos recalculados.',
     aboutData: 'Sobre los datos',
     aboutText: 'Las posiciones planetarias se calculan en tu navegador con Astronomy Engine, con una precisión de un minuto de arco. Zodiaco tropical occidental. La hora de nacimiento se pasa a UTC con el huso horario histórico del lugar de nacimiento.',
-    about: 'Acerca de', aboutProto: 'Este prototipo', aboutProtoText: 'Es un prototipo en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar, y los momentos todavía no llegan como notificaciones.', astroLabel: 'Astrología', astroText: 'La astrología se presenta como entretenimiento y reflexión, no como predicción. Nada de lo que ves aquí promete suerte, éxito, amor ni desgracia.',
+    about: 'Acerca de', aboutProto: 'Este prototipo', aboutProtoText: 'Es un prototipo en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar.', astroLabel: 'Astrología', astroText: 'La astrología se presenta como entretenimiento y reflexión, no como predicción. Nada de lo que ves aquí promete suerte, éxito, amor ni desgracia.',
     onboardTitle: 'Tu cielo, bien leído.',
     onboardSub: 'Dinos cuándo y dónde naciste. Calculamos el cielo real de ese momento, y el de hoy frente a él.',
     begin: 'Calcular mi carta', demoProfile: 'Usar datos de demostración',
@@ -1402,7 +1404,15 @@ const ACC = {
     deleteConfirm: 'Delete permanently', deleted: 'Your account has been deleted.',
     partnerNote: 'Saved only on this device. Their details go to our server only to calculate this reading and are never stored there.',
     dataText: 'Planet positions are calculated with Astronomy Engine, accurate to about one arcminute. Western tropical zodiac. Birth times are converted to UTC with the historical time zone of the birthplace. Readings are written on our server; your account data is stored in the EU (Frankfurt).',
-    protoText: 'This is an early version, still in development. Features, readings and design may change, and moments are not yet sent as notifications.'
+    protoText: 'This is an early version, still in development. Features, readings and design may change.',
+    // notifications (moments)
+    momentLabel: 'Moment', momentGone: 'This moment is no longer available.',
+    pushTitle: 'Moments', pushInvite: 'Short notes when today’s sky touches your chart, timed to when it happens.',
+    pushTurnOn: 'Turn on notifications', pushLater: 'Not now',
+    pushOn: 'Notifications are on for this device.', pushOffDevice: 'Notifications are off for this device.',
+    pushDenied: 'Notifications are blocked for this site. You can allow them in your browser or system settings.',
+    pushInstall: 'On iPhone and iPad, add this app to your Home Screen first (Share, then Add to Home Screen), then open it from there to turn notifications on.',
+    pushUnsupported: 'This browser can’t receive notifications.', pushFailed: 'Couldn’t turn on notifications. Try again in a moment.'
   },
   es: {
     cont: 'Continuar', haveAccount: 'Ya tengo cuenta',
@@ -1455,7 +1465,14 @@ const ACC = {
     deleteConfirm: 'Eliminar para siempre', deleted: 'Tu cuenta se ha eliminado.',
     partnerNote: 'Se guarda solo en este dispositivo. Sus datos llegan a nuestro servidor solo para calcular esta lectura y nunca se guardan allí.',
     dataText: 'Las posiciones planetarias se calculan con Astronomy Engine, con una precisión de un minuto de arco. Zodiaco tropical occidental. La hora de nacimiento se pasa a UTC con el huso horario histórico del lugar de nacimiento. Las lecturas se escriben en nuestro servidor; los datos de tu cuenta se guardan en la UE (Fráncfort).',
-    protoText: 'Es una versión temprana, todavía en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar, y los momentos todavía no llegan como notificaciones.'
+    protoText: 'Es una versión temprana, todavía en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar.',
+    momentLabel: 'Momento', momentGone: 'Este momento ya no está disponible.',
+    pushTitle: 'Momentos', pushInvite: 'Notas breves cuando el cielo de hoy toca tu carta, justo cuando ocurre.',
+    pushTurnOn: 'Activar notificaciones', pushLater: 'Ahora no',
+    pushOn: 'Las notificaciones están activadas en este dispositivo.', pushOffDevice: 'Las notificaciones están desactivadas en este dispositivo.',
+    pushDenied: 'Las notificaciones están bloqueadas para esta web. Puedes permitirlas en los ajustes del navegador o del sistema.',
+    pushInstall: 'En iPhone y iPad, primero añade esta app a la pantalla de inicio (Compartir y luego Añadir a pantalla de inicio) y ábrela desde allí para activar las notificaciones.',
+    pushUnsupported: 'Este navegador no puede recibir notificaciones.', pushFailed: 'No se han podido activar las notificaciones. Inténtalo de nuevo en un momento.'
   }
 };
 
@@ -3196,6 +3213,73 @@ const FR = {
 
 return { FR };
 })();
+// ===== push.js =====
+__m["push"] = (function () {
+// Notifications on this device: Web Push through the browser's own push service (no third party, no cost).
+// The server decides what to send and when; this file only asks permission, subscribes and tells the server
+// which device to reach. Nothing about upcoming notifications is ever known here.
+const api = __m["api"];
+
+const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && isSecureContext;
+const ios = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const platform = () => ios() ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : /Mobi/.test(navigator.userAgent) ? 'other' : 'desktop';
+
+// 'on' | 'ask' | 'denied' | 'install' (iPhone/iPad outside the Home Screen app) | 'unsupported'
+function state() {
+  if (ios() && !standalone()) return 'install';
+  if (!supported()) return 'unsupported';
+  if (Notification.permission === 'granted') return 'on';
+  if (Notification.permission === 'denied') return 'denied';
+  return 'ask';
+}
+
+let regP = null;
+function worker() {
+  if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+  if (!regP) regP = navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready).catch(e => { regP = null; throw e; });
+  return regP;
+}
+const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const sameKey = (a, b) => { if (!a) return false; const x = new Uint8Array(a); return x.length === b.length && x.every((v, i) => v === b[i]); };
+
+// Subscribes (if needed) and registers this device with the account. Safe to call on every visit: it also
+// picks up a subscription the browser rotated, and keeps the device marked as in use.
+async function register() {
+  if (state() !== 'on') return false;
+  const reg = await worker();
+  const { key } = await api.engine({ action: 'push_key' });
+  const k = fromB64u(key);
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub.options?.applicationServerKey, k)) { await sub.unsubscribe(); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+  const j = sub.toJSON();
+  await api.engine({ action: 'push_register', platform: platform(), sub: { endpoint: j.endpoint, keys: j.keys } });
+  return true;
+}
+
+// Must run inside a tap: browsers only show the permission prompt for a user gesture.
+async function enable() {
+  const s = state();
+  if (s === 'ask') { const p = await Notification.requestPermission(); if (p !== 'granted') return state(); }
+  else if (s !== 'on') return s;
+  await register();
+  return 'on';
+}
+
+// Sign-out: this device stops receiving the account's notifications.
+async function unregister() {
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    try { await api.engine({ action: 'push_unregister', endpoint: sub.endpoint }); } catch { /* the server drops dead devices itself */ }
+    await sub.unsubscribe();
+  } catch (e) { console.warn(e); }
+}
+
+return { state, worker, register, enable, unregister, supported, platform };
+})();
 // ===== app.js =====
 __m["app"] = (function () {
 const { natalChart, positions, moonPhase, constellationOf, PLANETS, signOf, norm } = __m["astro"];
@@ -3212,6 +3296,7 @@ const { cardHTML, cardLink, readCardLink, renderCard, canCopyImage, canShareFile
 const api = __m["api"];
 const { AVATAR_KEYS, randomArt, avatarHTML, cleanImage } = __m["avatar"];
 const { FR } = __m["i18n-friends"];
+const push = __m["push"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3338,6 +3423,7 @@ function takeInviteLink() {
 function route() {
   takeEmailLink();
   takeInviteLink();
+  takeMomentLink();
   const h = location.hash.slice(1);
   if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
   V.tab = TABS.includes(h) ? h : 'today';
@@ -3359,6 +3445,7 @@ function route() {
   document.body.classList.remove('onboarding');
   renderNav();
   render();
+  if (V.moment) openMoment(V.moment);
 }
 
 function loadingScreen(err) {
@@ -3645,6 +3732,7 @@ async function sync() {
   if (prof?.avatar_kind === 'upload') { try { V.avatarUrl = await api.avatarUrl(await myId()); } catch (e) { console.warn(e); } }
   V.synced = true;
   clearReadings(); clearFriends();
+  if (prof?.onboarded_at) refreshPush();
   // Requests waiting for you show as a dot on Together.
   if (prof?.onboarded_at) loadFriends().then(() => { if (V.synced && document.body.classList.contains('onboarding') === false) renderNav(); }, () => { });
 }
@@ -3652,6 +3740,7 @@ async function sync() {
 async function myId() { return api.session()?.user?.id || (await api.loadUser()).id; }
 
 async function doSignOut() {
+  await push.unregister();
   await api.signOut();
   S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0, email: S.email };
   save(); chart = null; clearReadings(); clearFriends(); FD.pics.clear(); INV = null; V.who = null; V.synced = false; V.auth = 'in'; V.avatarUrl = ''; AV = null;
@@ -3740,7 +3829,6 @@ function renderToday(main) {
   const R = C.today.data;
   const g = V.softer && R.softer ? { ...R.softer } : { headline: R.headline, sky: R.sky, between: R.between, register: R.register, top: R.top };
   g.longView = R.long_view || {};
-  const ms = R.moments || [];
   const dateStr = new Intl.DateTimeFormat(S.lang === 'en' ? 'en-GB' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(day).replace(/^./, c => c.toUpperCase());
   const sunSign = signOf(chart.points.Sun);
   const L = t();
@@ -3770,7 +3858,7 @@ function renderToday(main) {
           <button class="btn quiet" id="notToday" ${V.softer ? 'disabled' : ''}>${esc(L.notToday)}</button>
         </div>
         <article class="private">
-          <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(L.between)} <span class="muted">· ${esc(L.privateOnly)}</span></p>
+          <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(L.between)}</p>
           <p class="btl">${esc(g.between)}</p>
           <button class="link" id="report">${esc(L.report)}</button>
         </article>
@@ -3780,11 +3868,7 @@ function renderToday(main) {
     </div>
     <aside class="side">
       ${[g.longView.year, g.longView.month, g.longView.week].some(Boolean) ? `<div class="card season"><p class="label">${esc(L.season)}</p>${[g.longView.year, g.longView.month, g.longView.week].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
-      ${ms.length ? `<div class="card moments-card">
-        <p class="label">${esc(L.moments)}</p>
-        <ol class="moments">${ms.map(m => `<li class="moment"><time>${esc(m.time)}</time><div class="notif"><p class="nt">${esc(m.text)}</p><p class="ns">${esc(m.sky)}</p></div></li>`).join('')}</ol>
-        <p class="fine">${esc(L.momentsNote)}</p>
-      </div>` : ''}
+      ${pushInviteHTML()}
     </aside>
   </section>`;
   // The lens drifts a little as the sky turns, like an eyepiece over a print.
@@ -3793,7 +3877,61 @@ function renderToday(main) {
   $('#shareBtn').addEventListener('click', () => openShare(g, day, sunSign, sky));
   $('#notToday').addEventListener('click', () => { V.softer = true; render(); toast(L.notTodayDone); });
   $('#report').addEventListener('click', () => toast(L.reported));
+  wirePushInvite(main);
 }
+
+// ---------- Moments (push notifications) ----------
+// A quiet invitation on Today, once, while notifications are possible but not yet allowed on this device.
+// It never says when, how many or what: those stay on the server until a moment is delivered.
+function pushInviteHTML() {
+  if (S.notif !== 'all' || S.pushLater || push.state() !== 'ask') return '';
+  const AL = A();
+  return `<div class="card pushcard" id="pushCard"><p class="label">${esc(AL.pushTitle)}</p><p>${esc(AL.pushInvite)}</p>
+    <div class="actions"><button class="btn primary" type="button" id="pushOn">${esc(AL.pushTurnOn)}</button><button class="btn quiet" type="button" id="pushLater">${esc(AL.pushLater)}</button></div></div>`;
+}
+function wirePushInvite(root) {
+  root.querySelector('#pushOn')?.addEventListener('click', async () => { await turnOnPush(); render(); });
+  root.querySelector('#pushLater')?.addEventListener('click', () => { S.pushLater = true; save(); root.querySelector('#pushCard')?.remove(); });
+}
+async function turnOnPush() {
+  try { const r = await push.enable(); if (r === 'on') toast(A().pushOn); else if (r === 'denied') toast(A().pushDenied); }
+  catch (e) { console.error(e); toast(A().pushFailed); }
+}
+function pushStatusHTML() {
+  const AL = A(), st = push.state();
+  if (S.notif !== 'all') return '';
+  if (st === 'on') return `<p class="muted small">${esc(AL.pushOn)}</p>`;
+  if (st === 'ask') return `<button class="btn quiet" type="button" id="pushOnYou">${esc(AL.pushTurnOn)}</button>`;
+  return `<p class="muted small">${esc({ denied: AL.pushDenied, install: AL.pushInstall, unsupported: AL.pushUnsupported }[st])}</p>`;
+}
+// Keeps this device registered (picks up rotated subscriptions). Silent: never prompts.
+function refreshPush() {
+  if (api.signedIn() && S.notif === 'all' && push.state() === 'on') push.register().catch(e => console.warn(e));
+}
+
+// A tapped notification: #moment=<id>. Only a moment the server already delivered can be opened.
+const MOMENT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function takeMomentLink() {
+  const h = location.hash.slice(1);
+  if (!h.startsWith('moment=')) return;
+  const id = h.slice(7);
+  if (MOMENT_RE.test(id)) V.moment = id;
+  history.replaceState(null, '', location.pathname + location.search + '#today');
+}
+async function openMoment(id) {
+  V.moment = null;
+  let m;
+  try { m = await api.engine({ action: 'moment', id }); }
+  catch (e) { console.warn(e); toast(e.status === 404 ? A().momentGone : (A().err[errKey(e)] || A().err.generic)); return; }
+  openSheet(`<article class="momentv reg-${esc(m.register || '')}">
+    <p class="label">${esc(A().momentLabel)}</p>
+    <h2 class="headline">${esc(m.title)}</h2>
+    <p class="mvoice">${esc(m.body)}</p>
+    <p class="skynote"><span class="label">${esc(t().skyNote)}</span><span>${esc(m.sky)}</span></p>
+    <p class="btl">${esc(m.reading)}</p>
+  </article>`);
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.moment && MOMENT_RE.test(e.data.moment)) { V.moment = e.data.moment; route(); } });
 
 const ASPG = { conj: '☌', sex: '⚹', sq: '□', tri: '△', opp: '☍' };
 const aspectGlyph = k => ASPG[k] + VS;
@@ -4269,7 +4407,7 @@ function friendBody(f) {
   V._syn = syn; V._text = text;
   const theme = (k, list = []) => `<div class="card theme"><p class="label">${esc(L[k])}</p>${list.length ? list.map(a => `<button class="tline" data-syn="${syn.indexOf(a)}"><span class="rg ${a.nature}">${aspectGlyph(a.type)}</span><span>${esc(text(a).personal)}</span></button>`).join('') : `<p class="muted">${esc(L.noneHere)}</p>`}</div>`;
   const dfmt = d => new Intl.DateTimeFormat(S.lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
-  const priv = label => `<p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(label)} <span class="muted">· ${esc(L.privateOnly)}</span></p>`;
+  const priv = label => `<p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${esc(label)}</p>`;
   return `${head}
     <div class="glance pair reg-${esc(td.register || 'steady')}">
       <p class="label">${esc(FL.todayTogether)}</p>
@@ -4386,7 +4524,7 @@ function partnerBody(P) {
       <p class="label">${esc(L.headline)}</p>
       <h1 class="headline">${esc(g.headline)}</h1>
       <p class="skynote"><span class="label">${esc(L.skyNote)}</span><span>${esc(g.sky)}</span></p>
-      <article class="private"><p class="label">${esc(L.between)} <span class="muted">· ${esc(L.privateOnly)}</span></p><p class="btl">${esc(g.between)}</p></article>
+      <article class="private"><p class="label">${esc(L.between)}</p><p class="btl">${esc(g.between)}</p></article>
       <p class="demo-note">${esc(L.noScore)}</p>
     </div>
     <div class="themes">${theme('talk', th.talk)}${theme('clash', th.clash)}${theme('bond', th.bond)}</div>
@@ -4493,6 +4631,7 @@ function renderYou(main) {
         <p class="sublabel">${esc(L.notifications)}</p>
         <div class="seg wide" role="radiogroup">${[['all', L.notifAll], ['morning', L.notifMorning], ['off', L.notifOff]].map(([k, v]) => `<button type="button" data-notif="${k}" class="${S.notif === k ? 'cur' : ''}">${esc(v)}</button>`).join('')}</div>
         <p class="muted small">${esc(L.notifNote)}</p>
+        <div id="pushSlot">${pushStatusHTML()}</div>
       </div>
       <div class="card form">
         <p class="label">${esc(AL.privacy)}</p>
@@ -4562,8 +4701,13 @@ function renderYou(main) {
       S.profile = fromRow(row); save(); chart = buildChart(S.profile); clearReadings(); render(); toast(L.recalcDone);
     } catch (err) { console.error(err); btn.disabled = false; showErr('#yErr', err); }
   });
+  main.querySelector('#pushOnYou')?.addEventListener('click', async () => { await turnOnPush(); render(); });
   main.querySelectorAll('[data-notif]').forEach(b => b.addEventListener('click', () => {
-    S.notif = b.dataset.notif; save(); C.today = null; saveSettings({ notifications: S.notif }); render();
+    const was = S.notif;
+    S.notif = b.dataset.notif; save(); saveSettings({ notifications: S.notif });
+    // Choosing All moments is the natural moment to ask the browser for permission (inside this tap).
+    if (S.notif === 'all' && was !== 'all' && push.state() === 'ask') turnOnPush().then(() => render());
+    else render();
   }));
   main.querySelectorAll('input[name=hs]').forEach(r => r.addEventListener('change', async () => {
     S.houseSystem = r.value; save(); chart = buildChart(S.profile); clearReadings();
@@ -4587,6 +4731,7 @@ function renderYou(main) {
       ev.target.disabled = true;
       try {
         if (S.me?.avatar_kind === 'upload') await api.removeAvatar(await myId());
+        await push.unregister();
         await api.rpc('delete_my_account');
         api.dropSession();
         S = { lang: S.lang, draft: null, profile: null, me: null, houseSystem: 'placidus', notif: 'all', partners: [], pi: 0 };

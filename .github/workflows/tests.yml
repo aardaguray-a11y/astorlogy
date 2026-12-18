@@ -29,3 +29,6 @@ jobs:
         run: |
           ! grep -rnE "sb_secret_|service_role|SUPABASE_DB_URL|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY" --exclude-dir=.git --exclude=tests.yml .
           ! grep -rlE "buildDailyBrief|MOTIFS|QUIET_HOUSE|planetReading|compatGlance" --exclude-dir=.git --exclude=tests.yml .
+      - name: No upcoming notification content or previews in the app
+        run: |
+          ! grep -rnE "moments-card|momentsNote|noMoments|selectMoments|momentCandidates|HOUSE_VOICE|push_queue|send_at" --exclude-dir=.git --exclude=tests.yml .

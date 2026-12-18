@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://xpbrwkchvbenwryoqcnz.supabase.co; worker-src 'self'">
+<title>Push check</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 16px;color:#171717;background:#F8F8F6}button{font:inherit;padding:8px 14px;margin:4px 0;border:1px solid #171717;border-radius:999px;background:#fff}textarea{width:100%;height:150px;font:12px monospace}</style>
+</head>
+<body>
+<h1>Push check</h1>
+<p>A diagnostic page for testing notification delivery on this browser. It holds no account and sends nothing about you.</p>
+<p><button id="go">1. Allow notifications and subscribe</button></p>
+<p><button id="list">2. List notifications shown</button></p>
+<p id="st">Not started.</p>
+<textarea id="out" readonly></textarea>
+<script>
+const PUSH = 'https://xpbrwkchvbenwryoqcnz.supabase.co/functions/v1/push';
+const st = t => document.getElementById('st').textContent = t;
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+document.getElementById('go').onclick = async () => {
+  try {
+    st('Asking permission…');
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') return st('Permission: ' + p);
+    const reg = await navigator.serviceWorker.register('../sw.js', { scope: '../' });
+    await navigator.serviceWorker.ready;
+    const { key } = await (await fetch(PUSH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"key"}' })).json();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+    document.getElementById('out').value = JSON.stringify(sub.toJSON());
+    st('Subscribed. Permission granted, service worker active.');
+  } catch (e) { st('Error: ' + e.message); }
+};
+document.getElementById('list').onclick = async () => {
+  const reg = await navigator.serviceWorker.getRegistration('../');
+  const ns = reg ? await reg.getNotifications() : [];
+  st(ns.length ? 'Shown: ' + ns.map(n => n.title + ' | ' + n.body.replace(/\n/g, ' · ')).join(' || ') : 'No notifications shown yet.');
+};
+</script>
+</body>
+</html>

@@ -51,7 +51,15 @@ export const ACC = {
     deleteConfirm: 'Delete permanently', deleted: 'Your account has been deleted.',
     partnerNote: 'Saved only on this device. Their details go to our server only to calculate this reading and are never stored there.',
     dataText: 'Planet positions are calculated with Astronomy Engine, accurate to about one arcminute. Western tropical zodiac. Birth times are converted to UTC with the historical time zone of the birthplace. Readings are written on our server; your account data is stored in the EU (Frankfurt).',
-    protoText: 'This is an early version, still in development. Features, readings and design may change, and moments are not yet sent as notifications.'
+    protoText: 'This is an early version, still in development. Features, readings and design may change.',
+    // notifications (moments)
+    momentLabel: 'Moment', momentGone: 'This moment is no longer available.',
+    pushTitle: 'Moments', pushInvite: 'Short notes when today’s sky touches your chart, timed to when it happens.',
+    pushTurnOn: 'Turn on notifications', pushLater: 'Not now',
+    pushOn: 'Notifications are on for this device.', pushOffDevice: 'Notifications are off for this device.',
+    pushDenied: 'Notifications are blocked for this site. You can allow them in your browser or system settings.',
+    pushInstall: 'On iPhone and iPad, add this app to your Home Screen first (Share, then Add to Home Screen), then open it from there to turn notifications on.',
+    pushUnsupported: 'This browser can’t receive notifications.', pushFailed: 'Couldn’t turn on notifications. Try again in a moment.'
   },
   es: {
     cont: 'Continuar', haveAccount: 'Ya tengo cuenta',
@@ -104,7 +112,14 @@ export const ACC = {
     deleteConfirm: 'Eliminar para siempre', deleted: 'Tu cuenta se ha eliminado.',
     partnerNote: 'Se guarda solo en este dispositivo. Sus datos llegan a nuestro servidor solo para calcular esta lectura y nunca se guardan allí.',
     dataText: 'Las posiciones planetarias se calculan con Astronomy Engine, con una precisión de un minuto de arco. Zodiaco tropical occidental. La hora de nacimiento se pasa a UTC con el huso horario histórico del lugar de nacimiento. Las lecturas se escriben en nuestro servidor; los datos de tu cuenta se guardan en la UE (Fráncfort).',
-    protoText: 'Es una versión temprana, todavía en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar, y los momentos todavía no llegan como notificaciones.'
+    protoText: 'Es una versión temprana, todavía en desarrollo. Las funciones, las lecturas y el diseño pueden cambiar.',
+    momentLabel: 'Momento', momentGone: 'Este momento ya no está disponible.',
+    pushTitle: 'Momentos', pushInvite: 'Notas breves cuando el cielo de hoy toca tu carta, justo cuando ocurre.',
+    pushTurnOn: 'Activar notificaciones', pushLater: 'Ahora no',
+    pushOn: 'Las notificaciones están activadas en este dispositivo.', pushOffDevice: 'Las notificaciones están desactivadas en este dispositivo.',
+    pushDenied: 'Las notificaciones están bloqueadas para esta web. Puedes permitirlas en los ajustes del navegador o del sistema.',
+    pushInstall: 'En iPhone y iPad, primero añade esta app a la pantalla de inicio (Compartir y luego Añadir a pantalla de inicio) y ábrela desde allí para activar las notificaciones.',
+    pushUnsupported: 'Este navegador no puede recibir notificaciones.', pushFailed: 'No se han podido activar las notificaciones. Inténtalo de nuevo en un momento.'
   }
 };
 
