@@ -583,3 +583,60 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 #repf textarea { width: 100%; padding: 10px 14px; border-radius: 4px; border: 0; background: var(--porcelain); box-shadow: 0 0 0 1px var(--line2) inset; font: inherit; font-size: 16px; resize: vertical; }
 .blklist .freq { padding: 6px 0; }
+
+/* Life (secondary screen, prototype). An editorial entry on Today and You, four perspectives, and a report.
+   Same paper, ink and lens as the rest of the app; no badges, no banners. */
+.beyond { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 6px 0 0; padding: 18px 0 16px; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); transition: opacity .2s; -webkit-touch-callout: none; }
+.beyond .bt { display: grid; gap: 3px; }
+.beyond .bh { font-family: var(--serif); font-size: 21px; line-height: 1.2; letter-spacing: -.01em; }
+.beyond .bs { font-size: 14px; color: var(--muted); line-height: 1.4; }
+.arr { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--out); }
+.beyond .arr { margin-top: 5px; }
+.beyond:active { opacity: .6; transition-duration: 0s; }
+@media (hover: hover) { .beyond:hover .arr, .more:hover .arr { transform: translate(2px, -2px); } }
+.youv > .beyond { margin: 0 0 3px; } /* bottom space = top space, closed by the next card's hairline */
+.read > .beyond { clear: both; }
+@media (max-width: 899px) { .today .read > .beyond { margin-bottom: -27px; } } /* bottom space = top space; the grid gap would otherwise double it */
+
+.subnav { margin: -6px 0 18px; }
+.backbtn { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -10px; padding: 0 12px 0 4px; border: 0; background: none; color: var(--ink); font-size: 16px; border-radius: 10px; transition: opacity .2s; }
+.backbtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.backbtn:active { opacity: .5; transition-duration: 0s; }
+.lifehead { margin-bottom: 8px; }
+.lifehead .lede, .rephead .lede { text-align: left; margin: 8px 0 0; }
+.samplenote { margin: 14px 0 0; font: 400 11px/1.5 var(--mono); color: var(--muted); max-width: 46ch; }
+.lifesec { position: relative; padding: 26px 0 24px; border-top: 1px solid var(--line); }
+.lifehead + .lifesec { margin-top: 26px; }
+.lstop { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+.lifesec.flip .lstop { flex-direction: row-reverse; justify-content: flex-end; }
+.lens.life { margin: 0; --lz: clamp(96px, 27vw, 124px); }
+.lifesec .lens.life { margin-right: -4px; }
+.lifesec.flip .lens.life { margin: 0 0 0 -4px; }
+.lnum { margin: 0 0 8px; font: 400 11px/1 var(--mono); color: var(--muted); letter-spacing: .04em; }
+.lifesec h2 { font-size: 28px; margin: 0; }
+.lread { margin: 0; font-family: var(--serif); font-size: 18px; line-height: 1.45; color: #2b2b2b; text-wrap: pretty; }
+.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.more .arr { width: 15px; height: 15px; stroke-width: 1.6; }
+.more:active { opacity: .55; }
+
+.report .rephead h1 { font-size: clamp(30px, 8vw, 44px); line-height: 1.06; max-width: 16ch; text-wrap: balance; }
+.report .rephead .label { margin-bottom: 12px; }
+.report .lens.report { margin: 30px 0 26px; --lz: clamp(150px, 46vw, 210px); }
+.report .lens.report figcaption { max-width: 22ch; }
+.replede { margin: 0 0 26px; font-family: var(--serif); font-size: 21px; line-height: 1.42; max-width: 32em; }
+.reppart { padding: 18px 0 2px; border-top: 1px solid var(--line); }
+.reppart h2 { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.reppart p { margin: 0 0 16px; font-size: 16px; line-height: 1.6; max-width: 36em; }
+.pull { margin: 18px 0 30px; padding: 22px 0 0; border-top: 1px solid var(--ink); font-family: var(--serif); font-style: italic; font-size: 24px; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+.ahead ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 0; }
+.ahead li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.ahead li:first-child { border-top: 0; }
+.ahead .when { font: 400 11px/1.9 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.refs .refph { display: flex; gap: 8px; margin: 10px 0 10px; }
+.refs .refph i { width: 74px; height: 28px; border-radius: 14px; border: 1px dashed var(--line2); }
+@media (max-width: 360px) { .ahead li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+@media (min-width: 900px) {
+  .lifev { max-width: 680px; }
+  .lens.life { --lz: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .arr { transition: none; } }

@@ -13,6 +13,7 @@ import * as api from './api.js';
 import { AVATAR_KEYS, randomArt, avatarHTML, cleanImage } from './avatar.js';
 import { FR } from './i18n-friends.js';
 import * as push from './push.js';
+import { LIFE, LIFE_KEYS, lifeEntry, lifeHTML, lifeReportHTML } from './life.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -143,7 +144,12 @@ function route() {
   takeMomentLink();
   const h = location.hash.slice(1);
   if (h.startsWith('c=')) return renderPublicCard(readCardLink(h));
-  V.tab = TABS.includes(h) ? h : 'today';
+  // Life is a secondary screen, not a sixth tab: the tab you came from stays selected (You when opened directly).
+  if (h === 'life' || (h.startsWith('life/') && LIFE_KEYS.includes(h.slice(5)))) {
+    const was = $('#main').dataset.view;
+    if (!TABS.includes(was) && !depthOf(was)) V.tab = 'you';
+    V.page = h;
+  } else { V.page = null; V.tab = TABS.includes(h) ? h : 'today'; }
   if (!api.signedIn()) {
     if (V.auth === 'newpw') V.auth = 'up';
     return renderAuth();
@@ -172,14 +178,24 @@ function loadingScreen(err) {
   $('#retry')?.addEventListener('click', route);
 }
 
+// Depth of a view: tabs are 0, Life 1, a Life report 2. Going deeper arrives from the right, coming back from the left.
+const depthOf = v => v === 'life' ? 1 : String(v).startsWith('life/') ? 2 : 0;
+V.from = {};
 function render(dir) {
   const main = $('#main');
-  const prev = TABS.indexOf(main.dataset.view);
-  if (main.dataset.view !== V.tab) { scrollTo(0, 0); if (dir == null && prev >= 0) dir = Math.sign(TABS.indexOf(V.tab) - prev); }
-  main.dataset.view = V.tab;
+  const view = V.page || V.tab, was = main.dataset.view;
+  const prev = TABS.indexOf(was);
+  if (was !== view) {
+    scrollTo(0, 0);
+    if (depthOf(view) > depthOf(was)) V.from[view] = was;
+    if (dir == null && (depthOf(view) || depthOf(was))) dir = Math.sign(depthOf(view) - depthOf(was));
+    else if (dir == null && prev >= 0) dir = Math.sign(TABS.indexOf(view) - prev);
+  }
+  main.dataset.view = view;
   closeSheet(true);
   dialStop && dialStop(); dialStop = null;
-  ({ today: renderToday, chart: renderChart, together: renderTogether, sky: renderSky, you: renderYou })[V.tab](main);
+  if (V.page) renderLife(main);
+  else ({ today: renderToday, chart: renderChart, together: renderTogether, sky: renderSky, you: renderYou })[V.tab](main);
   mountGlobes(main);
   // Shared-axis transition: the new view arrives from the side of the tab you moved toward.
   main.style.setProperty('--dx', `${(dir || 0) * 18}px`);
@@ -580,6 +596,7 @@ function renderToday(main) {
         </article>
         <p class="lenscap">${esc(L.lensWord)} · ${esc(artTitle(art, S.lang))}</p>
         ${lens(art2, S.lang, 'aside')}
+        ${lifeEntry(LIFE[S.lang].beyond, LIFE[S.lang].beyondSub, 'beyondToday')}
       </div>
     </div>
     <aside class="side">
@@ -1300,6 +1317,7 @@ function renderYou(main) {
       const unsure = k === 'Moon' && !chart.timeKnown && chart.moonRange && signOf(chart.moonRange[0]) !== signOf(chart.moonRange[1]);
       return `<a class="b3" href="#chart"><span class="b3g">${k === 'Asc' ? SIGN_GLYPH[signOf(lon)] + VS : GLYPH[k] + VS}</span><span class="b3l">${esc(lab)}</span><span class="b3s">${esc(n.sign[signOf(lon)])}${unsure ? ' ?' : ''}</span></a>`;
     }).join('')}</div>
+    ${lifeEntry(LIFE[S.lang].life, LIFE[S.lang].lifeSub, 'lifeYou')}
     <div class="yougrid">
       <form id="pers" class="card form" novalidate>
         <p class="label">${esc(AL.personal)}</p>
@@ -1443,6 +1461,19 @@ function renderYou(main) {
         closeSheet(true); location.hash = ''; route(); toast(A().deleted);
       } catch (err) { console.error(err); ev.target.disabled = false; toast(A().err[errKey(err)] || A().err.generic); }
     });
+  });
+}
+
+// ---------- Life (secondary screen: frontend prototype with fixed sample text, no personal data) ----------
+function renderLife(main) {
+  const day = dayDate();
+  const arts = LIFE_KEYS.map((_, i) => artFor(day, 'life', i));
+  const key = V.page.startsWith('life/') ? V.page.slice(5) : null;
+  main.innerHTML = key ? lifeReportHTML(S.lang, key, arts[LIFE_KEYS.indexOf(key)]) : lifeHTML(S.lang, arts);
+  // Back returns along the way you came (keeps the scroll position of Today or You); a direct link goes up a level.
+  $('#lifeBack').addEventListener('click', () => {
+    const parent = key ? 'life' : V.tab;
+    if (V.from[V.page] === parent) history.back(); else location.hash = parent;
   });
 }
 
