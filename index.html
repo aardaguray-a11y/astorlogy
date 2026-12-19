@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RS1MEIE+KnXctlrpUjH0DlEydfiDR6YIeG9Cl+04HDw=' 'sha256-jrBfB7DlFg558rdAjQYTvDZCS9K3wPLwtthLIcagEsE=' 'sha256-5xxWw8PJ6cUD4FFKfV4OvOQCj8vrhtAQenPTpqQZRSs=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RS1MEIE+KnXctlrpUjH0DlEydfiDR6YIeG9Cl+04HDw=' 'sha256-jrBfB7DlFg558rdAjQYTvDZCS9K3wPLwtthLIcagEsE=' 'sha256-bvqTQAIJ8q1MukXADaQorI3g2b65d6GD3TZ5FgPktM8=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xpbrwkchvbenwryoqcnz.supabase.co; connect-src 'self' https://xpbrwkchvbenwryoqcnz.supabase.co https://astro-geo.aardaguray.workers.dev https://photon.komoot.io https://tiles.openfreemap.org; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
@@ -628,7 +628,6 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .backbtn:active { opacity: .5; transition-duration: 0s; }
 .lifehead { margin-bottom: 8px; }
 .lifehead .lede, .rephead .lede { text-align: left; margin: 8px 0 0; }
-.samplenote { margin: 14px 0 0; font: 400 11px/1.5 var(--mono); color: var(--muted); max-width: 46ch; }
 .lifesec { position: relative; padding: 26px 0 24px; border-top: 1px solid var(--line); }
 .lifehead + .lifesec { margin-top: 26px; }
 .lstop { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
@@ -656,8 +655,20 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .ahead li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .ahead li:first-child { border-top: 0; }
 .ahead .when { font: 400 11px/1.9 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-.refs .refph { display: flex; gap: 8px; margin: 10px 0 10px; }
-.refs .refph i { width: 74px; height: 28px; border-radius: 14px; border: 1px dashed var(--line2); }
+/* "In your chart": the technical facts, collapsed under a quiet control at the very bottom of a report. */
+.repdetails { margin: 22px 0 8px; }
+.repdetails > summary { display: inline-flex; justify-content: flex-start; gap: 10px; min-height: 44px; font-size: 13px; color: var(--muted); -webkit-tap-highlight-color: transparent; }
+/* Same quiet chevron as the About section. */
+.repdetails > summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
+.repdetails[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.repdetails .sd-hide, .repdetails[open] .sd-show { display: none; }
+.repdetails[open] .sd-hide { display: inline; }
+.repdetails > summary:active { opacity: .55; }
+.repdetails .refs { padding: 6px 0 4px; border-top: 1px solid var(--line); }
+.repdetails .refs .label { margin: 12px 0 6px; }
+.repdetails ul { list-style: none; margin: 0; padding: 0; }
+.repdetails li { padding: 7px 0; border-top: 1px solid var(--line); font: 400 12px/1.55 var(--mono); color: #444; }
+.repdetails li:first-child { border-top: 0; }
 @media (max-width: 360px) { .ahead li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 @media (min-width: 900px) {
   .lifev { max-width: 680px; }
@@ -3335,143 +3346,32 @@ return { state, worker, register, enable, unregister, supported, platform };
 // ===== life.js =====
 __m["life"] = (function () {
 // Life: four personal perspectives (romance, family, work, sex & intimacy), a secondary screen reached from
-// "Beyond today" on Today and from "Life" on You. FRONTEND PROTOTYPE ONLY: every text here is a fixed,
-// illustrative sample written for founder review. Nothing is read from the chart or the server, and the page
-// says so plainly; it must never be presented as a personal reading.
+// "Beyond today" on Today and from "Life" on You. Every reading here is written on the server from the person's chart
+// and today's sky (engine actions `life` and `life_report`); this file only lays out the finished text it receives.
+// No Life wording, rule or corpus lives in the public site.
 const { lens } = __m["art"];
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const LIFE_KEYS = ['romance', 'family', 'work', 'intimacy'];
 
+// Interface words only.
 const LIFE = {
   en: {
     beyond: 'Beyond today', beyondSub: 'Explore love, family, work and intimacy.',
     life: 'Life', lifeSub: 'Four personal perspectives.',
     back: 'Back', backLife: 'Life',
-    sample: 'Sample text for this prototype. These are illustrations, not readings of your chart.',
-    reportSample: 'Sample report. Placeholder content, not a reading of your chart.',
     readMore: 'Read more', ahead: 'The months ahead', refs: 'In your chart',
-    refsNote: 'The placements behind this perspective will appear here.',
-    months: ['Next month', 'In two months', 'In three months'],
-    cat: {
-      romance: {
-        title: 'Romance',
-        short: 'You’re not bad at love. You’re very good at auditioning people for a role you never wrote down. Write it down.',
-        head: 'The script you never shared',
-        lede: 'Most disappointments in love are not about the other person. They are about a brief nobody was given.',
-        parts: [
-          ['The pattern', 'You notice everything and say almost none of it. Attention is your love language; announcement is not. So people fail tests they didn’t know they were sitting.'],
-          ['Where it shows up', 'In the second week, when the charm wears off and the small things start to count. A late reply becomes a verdict. A forgotten detail becomes evidence.'],
-          ['A better move', 'Say the quiet part kindly, early, and once. “I like it when you…” is not needy. It is information, and information is attractive.']
-        ],
-        quote: 'Being understood starts with being specific.',
-        ahead: ['Conversations land better than gestures.', 'An old pattern asks for a new ending.', 'Room for something unplanned.']
-      },
-      family: {
-        title: 'Family',
-        short: 'Eleven minutes after arriving home you are sixteen again. Not a flaw, just muscle memory. Change one line of the script.',
-        head: 'The role you were cast in',
-        lede: 'Families keep the first version of you on file. Updating it takes patience, not a speech.',
-        parts: [
-          ['The pattern', 'You were the reliable one, or the funny one, or the one who left. The role was useful once. It is just a little small for you now.'],
-          ['Where it shows up', 'Holidays, group chats, the way one sentence from a parent can undo a week of calm. The reaction is fast because it is old.'],
-          ['A better move', 'Don’t argue with the role. Quietly act outside it: one unexpected question, one boundary said warmly, one visit that ends on time.']
-        ],
-        quote: 'You can love where you come from and still edit the story.',
-        ahead: ['A good moment for an overdue call.', 'Listen for what is not being said.', 'Lighter, if you let it be.']
-      },
-      work: {
-        title: 'Work',
-        short: 'Your best idea this month will arrive disguised as an irritation. Before you complain about the process, sketch the better one.',
-        head: 'Irritation is a brief',
-        lede: 'What annoys you at work is usually pointing at something you could do better than the current way.',
-        parts: [
-          ['The pattern', 'You see the flaw before anyone else, and you say so before you have a fix. People hear criticism; you meant a proposal.'],
-          ['Where it shows up', 'Meetings that run long, handovers that lose things, tools everyone hates and nobody changes.'],
-          ['A better move', 'Write the alternative on one page. Send it without the essay about why the old way is wrong. Let the better idea do the arguing.']
-        ],
-        quote: 'Complaints are drafts. Finish one.',
-        ahead: ['Visibility for work done quietly.', 'A useful “no” saves a month.', 'Good timing for a bigger ask.']
-      },
-      intimacy: {
-        title: 'Sex & intimacy',
-        short: 'Desire likes a little mystery, and lately you’ve been running things like a well-kept calendar. Leave one evening unscheduled.',
-        head: 'Closeness without a schedule',
-        lede: 'Intimacy is less about technique than about attention, permission and a little surprise.',
-        parts: [
-          ['The pattern', 'You are generous and thoughtful, and sometimes so organised that there is no room left for curiosity.'],
-          ['Where it shows up', 'When closeness starts to feel like another task done well, rather than something you are actually in.'],
-          ['A better move', 'Say yes and no plainly, ask one real question, and leave space for something unplanned. Clarity is not the opposite of romance.']
-        ],
-        quote: 'Wanting and asking can happen in the same breath.',
-        ahead: ['Slower is better than more.', 'A conversation worth having in daylight.', 'Playfulness returns.']
-      }
-    }
+    showDetails: 'Show details', hideDetails: 'Hide details',
+    cat: { romance: { title: 'Romance' }, family: { title: 'Family' }, work: { title: 'Work' }, intimacy: { title: 'Sex & intimacy' } }
   },
   es: {
     beyond: 'Más allá de hoy', beyondSub: 'Explora el amor, la familia, el trabajo y la intimidad.',
     life: 'Vida', lifeSub: 'Cuatro perspectivas personales.',
     back: 'Atrás', backLife: 'Vida',
-    sample: 'Textos de muestra para este prototipo. Son ejemplos, no lecturas de tu carta.',
-    reportSample: 'Informe de muestra. Contenido provisional, no es una lectura de tu carta.',
     readMore: 'Leer más', ahead: 'Los próximos meses', refs: 'En tu carta',
-    refsNote: 'Aquí aparecerán las posiciones que hay detrás de esta perspectiva.',
-    months: ['El mes que viene', 'Dentro de dos meses', 'Dentro de tres meses'],
-    cat: {
-      romance: {
-        title: 'Amor',
-        short: 'No se te da mal el amor. Se te da de maravilla hacer castings para un papel que nunca has escrito. Escríbelo.',
-        head: 'El guion que nunca enseñaste',
-        lede: 'Casi todas las decepciones amorosas no van de la otra persona. Van de unas instrucciones que nadie recibió.',
-        parts: [
-          ['El patrón', 'Te fijas en todo y no dices casi nada. Lo tuyo es prestar atención, no anunciarlo. Así que la gente suspende exámenes a los que no sabía que se presentaba.'],
-          ['Dónde se nota', 'En la segunda semana, cuando se pasa el encanto y empiezan a contar los detalles. Un mensaje tardío se convierte en sentencia. Un olvido, en prueba.'],
-          ['Mejor así', 'Di lo que callas con cariño, pronto y una sola vez. «Me gusta cuando…» no es pedir demasiado. Es información, y la información atrae.']
-        ],
-        quote: 'Para que te entiendan, primero hay que concretar.',
-        ahead: ['Las conversaciones llegan más que los gestos.', 'Un patrón de siempre pide otro final.', 'Hueco para algo no planeado.']
-      },
-      family: {
-        title: 'Familia',
-        short: 'A los once minutos de llegar a casa vuelves a tener dieciséis años. No es un defecto, es memoria muscular. Cambia una frase del guion.',
-        head: 'El papel que te tocó',
-        lede: 'La familia guarda la primera versión de ti. Actualizarla pide paciencia, no un discurso.',
-        parts: [
-          ['El patrón', 'Eras la persona responsable, o la graciosa, o la que se fue. El papel sirvió en su momento. Ahora te queda un poco pequeño.'],
-          ['Dónde se nota', 'En las fiestas, en el grupo de WhatsApp, en cómo una sola frase de tu madre o tu padre deshace una semana de calma. La reacción es rápida porque es antigua.'],
-          ['Mejor así', 'No discutas con el papel. Sal de él sin hacer ruido: una pregunta inesperada, un límite dicho con cariño, una visita que acaba a su hora.']
-        ],
-        quote: 'Puedes querer de dónde vienes y aun así corregir la historia.',
-        ahead: ['Buen momento para esa llamada pendiente.', 'Escucha lo que no se dice.', 'Más ligero, si lo dejas.']
-      },
-      work: {
-        title: 'Trabajo',
-        short: 'Tu mejor idea de este mes llegará disfrazada de fastidio. Antes de quejarte del proceso, dibuja uno mejor.',
-        head: 'El fastidio es un encargo',
-        lede: 'Lo que te molesta en el trabajo suele señalar algo que podrías hacer mejor que como se hace ahora.',
-        parts: [
-          ['El patrón', 'Ves el fallo antes que nadie y lo dices antes de tener la solución. Los demás oyen una crítica; tú querías proponer algo.'],
-          ['Dónde se nota', 'Reuniones que se alargan, traspasos en los que se pierden cosas, herramientas que todo el mundo odia y nadie cambia.'],
-          ['Mejor así', 'Escribe la alternativa en una página. Mándala sin el ensayo sobre por qué lo de antes está mal. Que la mejor idea discuta por ti.']
-        ],
-        quote: 'Las quejas son borradores. Termina uno.',
-        ahead: ['Se ve el trabajo hecho en silencio.', 'Un «no» a tiempo ahorra un mes.', 'Buen momento para pedir más.']
-      },
-      intimacy: {
-        title: 'Sexo e intimidad',
-        short: 'Al deseo le gusta un poco de misterio, y últimamente lo llevas todo como una agenda impecable. Deja una noche sin planes.',
-        head: 'Cercanía sin agenda',
-        lede: 'La intimidad tiene menos que ver con la técnica que con la atención, el permiso y alguna sorpresa.',
-        parts: [
-          ['El patrón', 'Pones atención y cuidado, y a veces lo organizas tanto que no queda sitio para la curiosidad.'],
-          ['Dónde se nota', 'Cuando la cercanía empieza a parecer otra tarea bien hecha, en lugar de algo en lo que de verdad estás.'],
-          ['Mejor así', 'Di sí y no con claridad, haz una pregunta de verdad y deja hueco para lo imprevisto. La claridad no está reñida con el romanticismo.']
-        ],
-        quote: 'Desear y pedir caben en la misma frase.',
-        ahead: ['Mejor despacio que más.', 'Una conversación que merece tenerse de día.', 'Vuelve el juego.']
-      }
-    }
+    showDetails: 'Mostrar detalles', hideDetails: 'Ocultar detalles',
+    cat: { romance: { title: 'Amor' }, family: { title: 'Familia' }, work: { title: 'Trabajo' }, intimacy: { title: 'Sexo e intimidad' } }
   }
 };
 
@@ -3485,9 +3385,9 @@ function lifeEntry(title, sub, id) {
 
 const backBtn = label => `<button type="button" class="backbtn" id="lifeBack">${CHEVRON}<span>${esc(label)}</span></button>`;
 
-// The Life screen: four sections, each with a heading, a short illustrative reading, a Read more link and a lens.
-// arts: four artwork keys, today's picks for this page (no repeats with other pages).
-function lifeHTML(lang, arts) {
+// The Life screen: four sections, each with a heading, today's line for that part of life, Read more and a lens.
+// lines: { romance, family, work, intimacy } from the server. arts: four artwork keys, today's picks for this page.
+function lifeHTML(lang, arts, lines) {
   const L = LIFE[lang] || LIFE.en;
   return `
   <section class="lifev">
@@ -3495,7 +3395,6 @@ function lifeHTML(lang, arts) {
     <header class="lifehead">
       <h1>${esc(L.life)}</h1>
       <p class="lede">${esc(L.lifeSub)}</p>
-      <p class="samplenote">${esc(L.sample)}</p>
     </header>
     ${LIFE_KEYS.map((k, i) => {
       const c = L.cat[k];
@@ -3504,38 +3403,40 @@ function lifeHTML(lang, arts) {
           <div class="lsh"><p class="lnum">${String(i + 1).padStart(2, '0')}</p><h2 id="ls-${k}">${esc(c.title)}</h2></div>
           ${lens(arts[i], lang, 'life', false)}
         </div>
-        <p class="lread">${esc(c.short)}</p>
+        <p class="lread">${esc(lines?.[k] || '')}</p>
         <a class="more" href="#life/${k}" aria-label="${esc(`${L.readMore}: ${c.title}`)}">${esc(L.readMore)}${ARROW}</a>
       </article>`;
     }).join('')}
   </section>`;
 }
 
-// The Read more report: a visual prototype with static placeholder content.
-function lifeReportHTML(lang, key, art) {
+// The Read more report, as the server wrote it: title, lede, sections, a pull quote, the months ahead, and the chart
+// facts behind it at the bottom, collapsed under a quiet "Show details" (founder decision 2026-12-18).
+function lifeReportHTML(lang, key, art, r) {
   const L = LIFE[lang] || LIFE.en, c = L.cat[key];
-  if (!c) return '';
+  if (!c || !r) return '';
   return `
   <section class="lifev report">
     <nav class="subnav">${backBtn(L.backLife)}</nav>
     <header class="rephead">
-      <p class="label">${esc(c.title)}</p>
-      <h1>${esc(c.head)}</h1>
-      <p class="samplenote">${esc(L.reportSample)}</p>
+      <p class="label">${esc(r.label || c.title)}</p>
+      <h1>${esc(r.title)}</h1>
     </header>
     ${lens(art, lang, 'report')}
-    <p class="replede">${esc(c.lede)}</p>
-    ${c.parts.map(([h, p]) => `<section class="reppart"><h2>${esc(h)}</h2><p>${esc(p)}</p></section>`).join('')}
-    <blockquote class="pull">${esc(c.quote)}</blockquote>
+    <p class="replede">${esc(r.lede)}</p>
+    ${(r.sections || []).map(x => `<section class="reppart"><h2>${esc(x.heading)}</h2><p>${esc(x.body)}</p></section>`).join('')}
+    ${r.quote ? `<blockquote class="pull">${esc(r.quote)}</blockquote>` : ''}
     <section class="card ahead">
       <p class="label">${esc(L.ahead)}</p>
-      <ol>${c.ahead.map((x, i) => `<li><span class="when">${esc(L.months[i])}</span><span>${esc(x)}</span></li>`).join('')}</ol>
+      <ol>${(r.ahead || []).map(x => `<li><span class="when">${esc(x.when)}</span><span>${esc(x.text)}</span></li>`).join('')}</ol>
     </section>
-    <section class="card refs">
-      <p class="label">${esc(L.refs)}</p>
-      <div class="refph" aria-hidden="true"><i></i><i></i><i></i></div>
-      <p class="muted small">${esc(L.refsNote)}</p>
-    </section>
+    ${r.details?.length ? `<details class="repdetails">
+      <summary><span class="sd-show">${esc(L.showDetails)}</span><span class="sd-hide">${esc(L.hideDetails)}</span></summary>
+      <div class="refs">
+        <p class="label">${esc(L.refs)}</p>
+        <ul>${r.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+      </div>
+    </details>` : ''}
   </section>`;
 }
 
@@ -3576,8 +3477,8 @@ if (S.notif !== 'all' && S.notif !== 'off') S.notif = 'off'; // notifications ar
 let V = { tab: 'today', softer: false, sel: null, chartList: 'planets', compSel: null, adding: false, auth: S.email ? 'in' : 'up', synced: false };
 let chart = null;
 // Readings from the server, kept for this visit.
-const C = { today: null, chart: null, compat: new Map(), friend: new Map() };
-const clearReadings = () => { C.today = null; C.chart = null; C.compat.clear(); C.friend.clear(); };
+const C = { today: null, chart: null, compat: new Map(), friend: new Map(), life: null, report: new Map() };
+const clearReadings = () => { C.today = null; C.chart = null; C.compat.clear(); C.friend.clear(); C.life = null; C.report.clear(); };
 // Friends and requests (server), kept for this visit. pics: signed addresses of friends' uploaded pictures.
 const FD = { list: null, invites: null, blocks: null, pics: new Map() };
 const clearFriends = () => { FD.list = null; FD.invites = null; FD.blocks = null; };
@@ -5009,12 +4910,20 @@ function renderYou(main) {
   });
 }
 
-// ---------- Life (secondary screen: frontend prototype with fixed sample text, no personal data) ----------
+// ---------- Life (secondary screen; lines and reports are written on the server) ----------
 function renderLife(main) {
   const day = dayDate();
   const arts = LIFE_KEYS.map((_, i) => artFor(day, 'life', i));
   const key = V.page.startsWith('life/') ? V.page.slice(5) : null;
-  main.innerHTML = key ? lifeReportHTML(S.lang, key, arts[LIFE_KEYS.indexOf(key)]) : lifeHTML(S.lang, arts);
+  const want = `${S.lang}|${localISO()}`;
+  if (key) {
+    const rk = `${want}|${key}`;
+    if (!C.report.has(rk)) return pending(main, 'life_' + key, async () => { C.report.set(rk, await api.engine({ action: 'life_report', tz: TZ, key })); });
+    main.innerHTML = lifeReportHTML(S.lang, key, arts[LIFE_KEYS.indexOf(key)], C.report.get(rk));
+  } else {
+    if (C.life?.key !== want) return pending(main, 'life', async () => { C.life = { key: want, data: await api.engine({ action: 'life', tz: TZ }) }; });
+    main.innerHTML = lifeHTML(S.lang, arts, C.life.data.lines);
+  }
   // Back returns along the way you came (keeps the scroll position of Today or You); a direct link goes up a level.
   $('#lifeBack').addEventListener('click', () => {
     const parent = key ? 'life' : V.tab;

@@ -604,7 +604,6 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .backbtn:active { opacity: .5; transition-duration: 0s; }
 .lifehead { margin-bottom: 8px; }
 .lifehead .lede, .rephead .lede { text-align: left; margin: 8px 0 0; }
-.samplenote { margin: 14px 0 0; font: 400 11px/1.5 var(--mono); color: var(--muted); max-width: 46ch; }
 .lifesec { position: relative; padding: 26px 0 24px; border-top: 1px solid var(--line); }
 .lifehead + .lifesec { margin-top: 26px; }
 .lstop { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
@@ -632,8 +631,20 @@ img.sheetglobe.saturn { --gs: 44px; margin: 20px 0 26px; }
 .ahead li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .ahead li:first-child { border-top: 0; }
 .ahead .when { font: 400 11px/1.9 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-.refs .refph { display: flex; gap: 8px; margin: 10px 0 10px; }
-.refs .refph i { width: 74px; height: 28px; border-radius: 14px; border: 1px dashed var(--line2); }
+/* "In your chart": the technical facts, collapsed under a quiet control at the very bottom of a report. */
+.repdetails { margin: 22px 0 8px; }
+.repdetails > summary { display: inline-flex; justify-content: flex-start; gap: 10px; min-height: 44px; font-size: 13px; color: var(--muted); -webkit-tap-highlight-color: transparent; }
+/* Same quiet chevron as the About section. */
+.repdetails > summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
+.repdetails[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.repdetails .sd-hide, .repdetails[open] .sd-show { display: none; }
+.repdetails[open] .sd-hide { display: inline; }
+.repdetails > summary:active { opacity: .55; }
+.repdetails .refs { padding: 6px 0 4px; border-top: 1px solid var(--line); }
+.repdetails .refs .label { margin: 12px 0 6px; }
+.repdetails ul { list-style: none; margin: 0; padding: 0; }
+.repdetails li { padding: 7px 0; border-top: 1px solid var(--line); font: 400 12px/1.55 var(--mono); color: #444; }
+.repdetails li:first-child { border-top: 0; }
 @media (max-width: 360px) { .ahead li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 @media (min-width: 900px) {
   .lifev { max-width: 680px; }

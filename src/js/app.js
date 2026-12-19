@@ -31,8 +31,8 @@ if (S.notif !== 'all' && S.notif !== 'off') S.notif = 'off'; // notifications ar
 let V = { tab: 'today', softer: false, sel: null, chartList: 'planets', compSel: null, adding: false, auth: S.email ? 'in' : 'up', synced: false };
 let chart = null;
 // Readings from the server, kept for this visit.
-const C = { today: null, chart: null, compat: new Map(), friend: new Map() };
-const clearReadings = () => { C.today = null; C.chart = null; C.compat.clear(); C.friend.clear(); };
+const C = { today: null, chart: null, compat: new Map(), friend: new Map(), life: null, report: new Map() };
+const clearReadings = () => { C.today = null; C.chart = null; C.compat.clear(); C.friend.clear(); C.life = null; C.report.clear(); };
 // Friends and requests (server), kept for this visit. pics: signed addresses of friends' uploaded pictures.
 const FD = { list: null, invites: null, blocks: null, pics: new Map() };
 const clearFriends = () => { FD.list = null; FD.invites = null; FD.blocks = null; };
@@ -1464,12 +1464,20 @@ function renderYou(main) {
   });
 }
 
-// ---------- Life (secondary screen: frontend prototype with fixed sample text, no personal data) ----------
+// ---------- Life (secondary screen; lines and reports are written on the server) ----------
 function renderLife(main) {
   const day = dayDate();
   const arts = LIFE_KEYS.map((_, i) => artFor(day, 'life', i));
   const key = V.page.startsWith('life/') ? V.page.slice(5) : null;
-  main.innerHTML = key ? lifeReportHTML(S.lang, key, arts[LIFE_KEYS.indexOf(key)]) : lifeHTML(S.lang, arts);
+  const want = `${S.lang}|${localISO()}`;
+  if (key) {
+    const rk = `${want}|${key}`;
+    if (!C.report.has(rk)) return pending(main, 'life_' + key, async () => { C.report.set(rk, await api.engine({ action: 'life_report', tz: TZ, key })); });
+    main.innerHTML = lifeReportHTML(S.lang, key, arts[LIFE_KEYS.indexOf(key)], C.report.get(rk));
+  } else {
+    if (C.life?.key !== want) return pending(main, 'life', async () => { C.life = { key: want, data: await api.engine({ action: 'life', tz: TZ }) }; });
+    main.innerHTML = lifeHTML(S.lang, arts, C.life.data.lines);
+  }
   // Back returns along the way you came (keeps the scroll position of Today or You); a direct link goes up a level.
   $('#lifeBack').addEventListener('click', () => {
     const parent = key ? 'life' : V.tab;
